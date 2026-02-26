@@ -213,3 +213,9 @@ body {
   color: #777;
   margin-top: 12px;
 }
+
+.sidebar__emoji {
+  margin-top: 10px;
+  font-size: 26px;
+  text-align: center;
+}
