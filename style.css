@@ -164,6 +164,14 @@ body {
   font-size: 14px;
 }
 
+.btn {
+  background-color: yellowgreen;
+  padding: 10px 20px;
+  border-radius: 8px;
+  border: none;
+  cursor: pointer;
+}
+
 .dataTable thead {
   background-color: #f2f4f8;
 }
