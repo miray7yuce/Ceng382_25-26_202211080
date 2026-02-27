@@ -48,13 +48,20 @@ function sortTableByGrade() {
 
 const textBtn = document.getElementById("textBtn");
 const mainText = document.getElementById("mainText");
+const badgeContainer = document.getElementById("badgeContainer");
 
 let textToggle = false;
 
 textBtn.addEventListener("click", () => {
   if (!textToggle) {
     mainText.innerHTML = `
-      Butona batınız ve metni değiştiriniz. Eski metne dönmek için tekrar tıklayın.
+      Butona basarak metni değiştirdiniz. Eski metni geri istiyorsanız tekrar basın.
+    `;
+    badgeContainer.innerHTML = `
+      <span class="badge">JS DOM</span>
+      <span class="badge">Event Listener</span>
+      <span class="badge">Toggle</span>
+      <span class="badge">Dynamic Content</span>
     `;
     textToggle = true;
   } else {
@@ -62,6 +69,12 @@ textBtn.addEventListener("click", () => {
       Bu örnekte <strong>üst menü</strong>, <strong>yan menü</strong> ve ortada
       <strong>3x5 tablo</strong> bulunuyor. Öğrenciler için sınıfta “kutu modeli, padding,
       margin, border, hover, active” gibi konuları göstermek için ideal.
+    `;
+    badgeContainer.innerHTML = `
+      <span class="badge">HTML Semantik</span>
+      <span class="badge">Flexbox</span>
+      <span class="badge">Tablo</span>
+      <span class="badge">Hover</span>
     `;
     textToggle = false;
   }
