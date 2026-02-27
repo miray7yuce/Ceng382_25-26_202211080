@@ -85,6 +85,12 @@ body {
   transition: 0.2s ease;
 }
 
+.buttonWrap {
+  display: flex;
+  justify-content: center; /* yatay ortalama */
+  margin-bottom: 20px;
+}
+
 .sidebar__link:hover {
   background-color: #d5dbe5;
 }
