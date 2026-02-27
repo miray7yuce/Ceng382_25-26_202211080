@@ -45,3 +45,24 @@ function sortTableByGrade() {
 
   rows.forEach(row => tableBody.appendChild(row));
 }
+
+const textBtn = document.getElementById("textBtn");
+const mainText = document.getElementById("mainText");
+
+let textToggle = false;
+
+textBtn.addEventListener("click", () => {
+  if (!textToggle) {
+    mainText.innerHTML = `
+      Butona batınız ve metni değiştiriniz. Eski metne dönmek için tekrar tıklayın.
+    `;
+    textToggle = true;
+  } else {
+    mainText.innerHTML = `
+      Bu örnekte <strong>üst menü</strong>, <strong>yan menü</strong> ve ortada
+      <strong>3x5 tablo</strong> bulunuyor. Öğrenciler için sınıfta “kutu modeli, padding,
+      margin, border, hover, active” gibi konuları göstermek için ideal.
+    `;
+    textToggle = false;
+  }
+});
