@@ -273,6 +273,25 @@ body {
   cursor: crosshair;
 }
 
+.js-quirk-card {
+  background-color: #fff8dc; /* Açık sarı arka plan, dikkat çeksin */
+  border-left: 4px solid #ffb74d; /* Sol tarafta vurgulu çizgi */
+  padding: 24px;
+  border-radius: 14px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+  margin-bottom: 24px;
+}
+
+.js-quirk-card .card__subtitle {
+  color: #e67e22;
+  font-weight: 600;
+}
+
+.js-quirk-card .card__text {
+  color: #555;
+  line-height: 1.7;
+}
+
 #dragonScreen {
   display: block;
   width: 100%;
