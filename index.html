@@ -24,9 +24,7 @@
     </div>
   </header>
 
-  <!-- PAGE LAYOUT -->
   <div class="layout">
-    <!-- SIDE MENU -->
     <aside class="sidebar" aria-label="Yan Menü">
       <h2 class="sidebar__title">Menü</h2>
       <a class="sidebar__link is-active" href="#">Dashboard</a>
@@ -46,12 +44,22 @@
     </aside>
 
     <main class="content">
+      <section class="card dragon-card">
+        <h2 class="card__subtitle">Interactive Cursor</h2>
+        <p class="card__text">
+          Mouse'unuzu hareket ettirin.
+        </p>
+        <div class="dragon-canvas-wrapper">
+          <canvas id="dragonScreen"></canvas>
+        </div>
+      </section>
+
       <section class="card">
         <h1 class="card__title">1. Hafta: HTML & CSS Sayfa İskeleti</h1>
         <p class="card__text" id="mainText">
           Bu örnekte <strong>üst menü</strong>, <strong>yan menü</strong> ve ortada
-          <strong>3x5 tablo</strong> bulunuyor. Öğrenciler için sınıfta “kutu modeli, padding,
-          margin, border, hover, active” gibi konuları göstermek için ideal.
+          <strong>3x5 tablo</strong> bulunuyor. Öğrenciler için sınıfta "kutu modeli, padding,
+          margin, border, hover, active" gibi konuları göstermek için ideal.
         </p>
 
         <div class="buttonWrap">
