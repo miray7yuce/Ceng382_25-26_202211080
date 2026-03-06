@@ -1,10 +1,66 @@
 ﻿@page
 @model IndexModel
 @{
-    ViewData["Title"] = "Home page";
+    ViewData["Title"] = "Student Grades";
 }
 
 <div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+    <h1 class="display-4">Student Grade Calculator</h1>
+
+    <button style="float:right;" class="btn btn-primary mb-3" onclick="calculateGrades()">
+        Calculate Letter Grades
+    </button>
+
+    <table class="table table-bordered">
+        <thead>
+            <tr>
+                <th>Number</th>
+                <th>Student Name</th>
+                <th>Midterm</th>
+                <th>Final</th>
+                <th>Letter Grade</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var student in Model.Students)
+            {
+                <tr>
+                    <td>@student.Number</td>
+                    <td>@student.Name</td>
+                    <td class="midterm">@student.Midterm</td>
+                    <td class="final">@student.Final</td>
+                    <td class="letterGrade">-</td>
+                </tr>
+            }
+        </tbody>
+    </table>
 </div>
+
+<script>
+function calculateGrades() {
+
+    const rows = document.querySelectorAll("tbody tr");
+
+    rows.forEach(row => {
+
+        const midterm = parseFloat(row.querySelector(".midterm").innerText);
+        const final = parseFloat(row.querySelector(".final").innerText);
+
+        const score = midterm * 0.4 + final * 0.6;
+
+        let letter;
+
+        if (score >= 90) letter = "AA";
+        else if (score >= 85) letter = "BA";
+        else if (score >= 80) letter = "BB";
+        else if (score >= 75) letter = "CB";
+        else if (score >= 70) letter = "CC";
+        else if (score >= 65) letter = "DC";
+        else if (score >= 60) letter = "DD";
+        else letter = "FF";
+
+        row.querySelector(".letterGrade").innerText = letter;
+
+    });
+}
+</script>
