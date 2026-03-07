@@ -280,3 +280,5 @@ C:\Users\miray\Desktop\Ceng382_25-26_202211080\Lab3\obj\Debug\net10.0\refint\Lab
 C:\Users\miray\Desktop\Ceng382_25-26_202211080\Lab3\obj\Debug\net10.0\Lab3.pdb
 C:\Users\miray\Desktop\Ceng382_25-26_202211080\Lab3\obj\Debug\net10.0\Lab3.genruntimeconfig.cache
 C:\Users\miray\Desktop\Ceng382_25-26_202211080\Lab3\obj\Debug\net10.0\ref\Lab3.dll
+C:\Users\miray\Desktop\Ceng382_25-26_202211080\Lab3\obj\Debug\net10.0\compressed\9vw0zt43cp-{0}-2m3zgggeur-2m3zgggeur.gz
+C:\Users\miray\Desktop\Ceng382_25-26_202211080\Lab3\obj\Debug\net10.0\compressed\tmshn8qgi4-{0}-i0feofj19n-i0feofj19n.gz

@@ -5,7 +5,7 @@ namespace Lab3.Pages;
 
 public class IndexModel : PageModel
 {
-    public List<Student> Students { get; set; }
+    public List<Student> Students { get; set; } = new();
 
     public void OnGet()
     {
@@ -21,7 +21,7 @@ public class IndexModel : PageModel
 public class Student
 {
     public int Number { get; set; }
-    public string Name { get; set; }
+    public string Name { get; set; } = "";
     public int Midterm { get; set; }
     public int Final { get; set; }
 }

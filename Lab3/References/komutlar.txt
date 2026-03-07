@@ -1,0 +1,9 @@
+git add .
+git commit -m "commit mesajı"
+git push
+
+git commit -am "mesaj" //sadece değişiklik yapılan dosyalar için
+
+cd .\Lab3\
+dotnet watch
+
