@@ -1,0 +1,65 @@
+
+# Build Results
+
+bin/
+obj/
+out/
+
+# Visual Studio Files
+
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Rider / JetBrains
+
+.idea/
+*.sln.iml
+
+# ASP.NET Core
+
+logs/
+*.log
+
+# Entity Framework
+
+Migrations/*.Designer.cs
+
+# Publish Output
+
+publish/
+*.publishsettings
+
+# Node modules (if any frontend tooling appears later)
+
+node_modules/
+
+# Local Databases
+
+*.mdf
+*.ldf
+*.sqlite
+*.db
+
+
+# User Secrets
+
+secrets.json
+
+# OS Files
+
+.DS_Store
+Thumbs.db
+
+# Package files
+
+*.nupkg
+packages/
+
+# Temporary Files
+
+*.tmp
+*.temp
+*.cache

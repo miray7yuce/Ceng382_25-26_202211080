@@ -1,27 +1,28 @@
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Lab3.Data;
+using Lab3.Models.Identity;
+using Lab3.Models.Media;
+using System.Collections.Generic;
+using System.Linq;
 
-namespace Lab3.Pages;
-
-public class IndexModel : PageModel
+namespace Lab3.Pages
 {
-    public List<Student> Students { get; set; } = new();
-
-    public void OnGet()
+    public class IndexModel : PageModel
     {
-        Students = new List<Student>
-        {
-            new Student { Number = 1, Name = "Miray Yüce", Midterm = 78, Final = 85 },
-            new Student { Number = 2, Name = "Alp Aydın", Midterm = 65, Final = 70 },
-            new Student { Number = 3, Name = "Şesu", Midterm = 90, Final = 92 }
-        };
-    }
-}
+        private readonly ApplicationDbContext _context;
 
-public class Student
-{
-    public int Number { get; set; }
-    public string Name { get; set; } = "";
-    public int Midterm { get; set; }
-    public int Final { get; set; }
+        public List<ApplicationUser> Users { get; set; } = new();
+        public List<ImageModel> Images { get; set; } = new();
+
+        public IndexModel(ApplicationDbContext context)
+        {
+            _context = context;
+        }
+
+        public void OnGet()
+        {
+            Users = _context.Users.ToList();
+            Images = _context.Images.ToList();
+        }
+    }
 }
