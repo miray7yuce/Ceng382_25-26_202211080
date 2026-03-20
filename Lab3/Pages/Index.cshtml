@@ -2,60 +2,207 @@
 @model Lab3.Pages.IndexModel
 @using System
 
-<div class="section-header">
-    <h2>Users</h2>
-    <span class="count">@Model.Users.Count registered</span>
-</div>
+<div class="page-shell">
 
-@if (Model.Users.Count == 0)
-{
-    <div class="empty-state">No users registered yet.</div>
-}
-else
-{
-    <div class="users-grid">
-        @foreach (var user in Model.Users)
-        {
-            <div class="user-card">
-                @if (user.ProfilePhoto != null)
-                {
-                    <img class="user-avatar"
-                         src="data:@user.ProfilePhotoContentType;base64,@Convert.ToBase64String(user.ProfilePhoto)"
-                         alt="@user.FullName" />
-                }
-                else
-                {
-                    <div class="user-avatar-placeholder">
-                        @(user.FullName?.Length > 0 ? user.FullName[0].ToString().ToUpper() : "?")
+    @* ── USERS ────────────────────────────────────── *@
+    <div class="section-header">
+        <h2>Users</h2>
+        <span class="count">@Model.Users.Count registered</span>
+    </div>
+
+    @if (Model.Users.Count == 0)
+    {
+        <div class="empty-state">No users registered yet.</div>
+    }
+    else
+    {
+        <div class="users-grid">
+            @foreach (var user in Model.Users)
+            {
+                <div class="user-card">
+                    @if (user.ProfilePhoto != null)
+                    {
+                        <img class="user-avatar"
+                             src="data:@user.ProfilePhotoContentType;base64,@Convert.ToBase64String(user.ProfilePhoto)"
+                             alt="@user.FullName" />
+                    }
+                    else
+                    {
+                        <div class="user-avatar-placeholder">
+                            @(user.FullName?.Length > 0 ? user.FullName[0].ToString().ToUpper() : "?")
+                        </div>
+                    }
+                    <div class="user-info">
+                        <p class="user-name">@user.FullName</p>
+                        <p class="user-email">@user.Email</p>
                     </div>
-                }
-                <div class="user-info">
-                    <p class="user-name">@user.FullName</p>
-                    <p class="user-email">@user.Email</p>
                 </div>
-            </div>
-        }
-    </div>
-}
+            }
+        </div>
+    }
 
-<div class="section-header">
-    <h2>Gallery</h2>
-    <span class="count">@Model.Images.Count images</span>
+    @* ── GALLERY (JS lightbox) ───────────────────── *@
+    <div class="section-header">
+        <h2>Gallery</h2>
+        <span class="count">@Model.Images.Count images</span>
+    </div>
+
+    @if (Model.Images.Count == 0)
+    {
+        <div class="empty-state">No images uploaded yet.</div>
+    }
+    else
+    {
+        <div class="gallery" id="photoGallery">
+            @foreach (var img in Model.Images)
+            {
+                <div class="card gallery-item"
+                     data-src="data:@img.ContentType;base64,@Convert.ToBase64String(img.Data)"
+                     data-caption="@img.FileName">
+                    <div class="card-img-wrap">
+                        <img src="data:@img.ContentType;base64,@Convert.ToBase64String(img.Data)"
+                             alt="@img.FileName" />
+                        <div class="card-overlay">
+                            <span class="overlay-icon">&#9654;</span>
+                        </div>
+                    </div>
+                    <p>@img.FileName</p>
+                </div>
+            }
+        </div>
+    }
+
+    @* ── UPLOAD ERROR ───────────────────────────── *@
+    @if (TempData["UploadError"] != null)
+    {
+        <div class="upload-error-msg">@TempData["UploadError"]</div>
+    }
+
+    @* ── UPLOAD BUTTON ───────────────────────────── *@
+    <div class="upload-bar">
+        <button class="btn-upload" id="uploadToggle" type="button">
+            <span class="upload-icon">&#43;</span> Upload Image
+        </button>
+    </div>
+
+    @* ── UPLOAD FORM (inline, collapsible) ──────── *@
+    <div class="upload-form-wrap" id="uploadFormWrap">
+        <form method="post" asp-page-handler="Upload" enctype="multipart/form-data" class="upload-form">
+            @Html.AntiForgeryToken()
+            <label class="upload-file-label" for="UploadFile">
+                <span id="uploadFileName">Choose a file…</span>
+                <input type="file" id="UploadFile" name="UploadFile" accept="image/*" />
+            </label>
+            <button type="submit" class="btn-upload-submit">Upload</button>
+            <button type="button" class="btn-upload-cancel" id="uploadCancel">Cancel</button>
+        </form>
+    </div>
+
+    @* ── CAROUSEL (C# handler) ───────────────────── *@
+    <div class="section-header" style="margin-top:3rem;">
+        <h2>Showcase</h2>
+        <span class="count">featured</span>
+    </div>
+
+    @if (Model.CarouselImages == null || Model.CarouselImages.Count == 0)
+    {
+        <div class="empty-state" style="margin-bottom:3rem;">No featured images available.</div>
+    }
+    else
+    {
+        <div class="carousel-wrapper">
+            <div id="showcaseCarousel" class="carousel slide" data-bs-ride="carousel" data-bs-interval="3500">
+
+                @* Indicators *@
+                <div class="carousel-indicators">
+                    @for (int i = 0; i < Model.CarouselImages.Count; i++)
+                    {
+                        <button type="button"
+                                data-bs-target="#showcaseCarousel"
+                                data-bs-slide-to="@i"
+                                class="@(i == 0 ? "active" : "")"
+                                aria-label="Slide @(i + 1)">
+                        </button>
+                    }
+                </div>
+
+                @* Slides *@
+                <div class="carousel-inner">
+                    @for (int i = 0; i < Model.CarouselImages.Count; i++)
+                    {
+                        var img = Model.CarouselImages[i];
+                        <div class="carousel-item @(i == 0 ? "active" : "")">
+                            <img src="data:@img.ContentType;base64,@Convert.ToBase64String(img.Data)"
+                                 class="d-block w-100 carousel-img"
+                                 alt="@img.FileName" />
+                            <div class="carousel-caption">
+                                <span class="carousel-caption-index">@(i + 1) / @Model.CarouselImages.Count</span>
+                                <p class="carousel-caption-name">@img.FileName</p>
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                @* Controls *@
+                <button class="carousel-control-prev" type="button" data-bs-target="#showcaseCarousel" data-bs-slide="prev">
+                    <span class="carousel-ctrl-inner" aria-hidden="true">&#8592;</span>
+                    <span class="visually-hidden">Previous</span>
+                </button>
+                <button class="carousel-control-next" type="button" data-bs-target="#showcaseCarousel" data-bs-slide="next">
+                    <span class="carousel-ctrl-inner" aria-hidden="true">&#8594;</span>
+                    <span class="visually-hidden">Next</span>
+                </button>
+
+            </div>
+        </div>
+    }
+
+    @* ── SECURITY NOTE ───────────────────────────── *@
+    <div class="section-header" style="margin-top:3rem;">
+        <h2>Security Note</h2>
+        <span class="count">known limitation</span>
+    </div>
+
+    <div class="security-note-card">
+        <div class="security-note-block">
+            <span class="security-note-label">Problem</span>
+            <p>
+                In this implementation, uploaded images are stored as raw binary data in the database
+                and served to the client by embedding them directly into the HTML response as Base64-encoded
+                strings. While this approach is straightforward to implement, it introduces a notable
+                scalability and security concern: every page load causes the server to read all image
+                records from the database, encode them, and inline them into the document — regardless
+                of whether the user actually views each image. As the number of uploads grows, the HTML
+                payload can become arbitrarily large, increasing memory pressure on the server, degrading
+                Time-to-First-Byte, and making the page increasingly vulnerable to a simple
+                denial-of-service vector where an attacker repeatedly uploads large files to bloat every
+                subsequent response.
+            </p>
+        </div>
+        <div class="security-note-divider"></div>
+        <div class="security-note-block">
+            <span class="security-note-label">Proposed Solution</span>
+            <p>
+                The proper approach is to decouple image storage from image delivery. Images should
+                remain in the database (or ideally be offloaded to dedicated blob storage), but instead
+                of inlining their content, the server should expose a dedicated endpoint — such as
+                <code>/Image?id=&#123;id&#125;</code> — that streams a single image by its identifier,
+                sets appropriate cache headers, and returns a standard HTTP response with the correct
+                content type. The HTML would then reference images via ordinary <code>&lt;img src&gt;</code>
+                attributes pointing to this endpoint. This pattern restores browser-level caching,
+                enables lazy loading, eliminates the payload bloat, and ensures that each image request
+                is individually authorized and auditable.
+            </p>
+        </div>
+    </div>
+
 </div>
 
-@if (Model.Images.Count == 0)
-{
-    <div class="empty-state">No images uploaded yet.</div>
-}
-else
-{
-    <div class="gallery">
-        @foreach (var img in Model.Images)
-        {
-            <div class="card">
-                <img src="data:@img.ContentType;base64,@Convert.ToBase64String(img.Data)" alt="@img.FileName" />
-                <p>@img.FileName</p>
-            </div>
-        }
+@* ── LIGHTBOX OVERLAY ──────────────────────────── *@
+<div id="lightbox" class="lightbox-overlay" role="dialog" aria-modal="true">
+    <button class="lightbox-close" id="lightboxClose" aria-label="Close">&times;</button>
+    <div class="lightbox-content">
+        <img id="lightboxImg" src="" alt="" />
+        <p id="lightboxCaption"></p>
     </div>
-}
+</div>

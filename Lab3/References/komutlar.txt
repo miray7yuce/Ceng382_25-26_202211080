@@ -1,5 +1,5 @@
 git add .
-git commit -m "commit mesajı"
+git commit -m "register page and user table"
 git push
 
 git commit -am "mesaj" //sadece değişiklik yapılan dosyalar için

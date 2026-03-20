@@ -357,9 +357,7 @@ C:\Users\miray\Desktop\Ceng382_25-26_202211080\Lab3\obj\Debug\net10.0\compressed
 C:\Users\miray\Desktop\Ceng382_25-26_202211080\Lab3\obj\Debug\net10.0\compressed\nezrqnk58p-{0}-muycvpuwrr-muycvpuwrr.gz
 C:\Users\miray\Desktop\Ceng382_25-26_202211080\Lab3\obj\Debug\net10.0\compressed\v0zgfp0y55-{0}-87fc7y1x7t-87fc7y1x7t.gz
 C:\Users\miray\Desktop\Ceng382_25-26_202211080\Lab3\obj\Debug\net10.0\compressed\yfc7ypekbg-{0}-mlv21k5csn-mlv21k5csn.gz
-C:\Users\miray\Desktop\Ceng382_25-26_202211080\Lab3\obj\Debug\net10.0\compressed\mpizwxvazi-{0}-92a2h4413a-92a2h4413a.gz
 C:\Users\miray\Desktop\Ceng382_25-26_202211080\Lab3\obj\Debug\net10.0\compressed\ilok68dxe9-{0}-61n19gt1b8-61n19gt1b8.gz
-C:\Users\miray\Desktop\Ceng382_25-26_202211080\Lab3\obj\Debug\net10.0\compressed\vjodwy1o5e-{0}-xtxxf3hu2r-xtxxf3hu2r.gz
 C:\Users\miray\Desktop\Ceng382_25-26_202211080\Lab3\obj\Debug\net10.0\compressed\754bixpl2i-{0}-bqjiyaj88i-bqjiyaj88i.gz
 C:\Users\miray\Desktop\Ceng382_25-26_202211080\Lab3\obj\Debug\net10.0\compressed\7ka45s5nsf-{0}-c2jlpeoesf-c2jlpeoesf.gz
 C:\Users\miray\Desktop\Ceng382_25-26_202211080\Lab3\obj\Debug\net10.0\compressed\ck1apoag4e-{0}-erw9l3u2r3-erw9l3u2r3.gz
@@ -432,3 +430,5 @@ C:\Users\miray\Desktop\Ceng382_25-26_202211080\Lab3\obj\Debug\net10.0\refint\Lab
 C:\Users\miray\Desktop\Ceng382_25-26_202211080\Lab3\obj\Debug\net10.0\Lab3.pdb
 C:\Users\miray\Desktop\Ceng382_25-26_202211080\Lab3\obj\Debug\net10.0\Lab3.genruntimeconfig.cache
 C:\Users\miray\Desktop\Ceng382_25-26_202211080\Lab3\obj\Debug\net10.0\ref\Lab3.dll
+C:\Users\miray\Desktop\Ceng382_25-26_202211080\Lab3\obj\Debug\net10.0\compressed\vjodwy1o5e-{0}-qwlbzuq9sv-qwlbzuq9sv.gz
+C:\Users\miray\Desktop\Ceng382_25-26_202211080\Lab3\obj\Debug\net10.0\compressed\mpizwxvazi-{0}-ku83srj250-ku83srj250.gz
