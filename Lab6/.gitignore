@@ -1,0 +1,28 @@
+# Build outputs
+bin/
+obj/
+out/
+
+# Visual Studio Code settings
+.vscode/
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# User-specific files
+*.user
+*.suo
+*.swp
+*.swo
+
+# NuGet packages
+*.nupkg
+packages/
+*.snupkg
+
+# Test results
+*.TestResults/
