@@ -1,0 +1,39 @@
+﻿@model IEnumerable<Northwind.Mvc.Models.ContactInfo>
+
+@{
+    ViewData["Title"] = "Home";
+}
+
+<h2>Shipper Contact Information</h2>
+
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Contact Info ID</th>
+            <th>Shipper</th>
+            <th>Email</th>
+            <th>Website</th>
+            <th>Phone</th>
+            <th>Address</th>
+            <th>City</th>
+            <th>Country</th>
+            <th>Postal Code</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model)
+        {
+            <tr>
+                <td>@item.ContactInfoId</td>
+                <td>@item.Shipper?.CompanyName</td>
+                <td>@item.Email</td>
+                <td>@item.Website</td>
+                <td>@item.Phone</td>
+                <td>@item.Address</td>
+                <td>@item.PostalCode</td>
+                <td>@item.City</td>
+                <td>@item.Country</td>
+            </tr>
+        }
+    </tbody>
+</table>
