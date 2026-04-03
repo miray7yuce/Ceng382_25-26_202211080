@@ -18,6 +18,6 @@ public class ContactInfo
     public string? City { get; set; }
     public string? Country { get; set; }
     public string? PostalCode { get; set; }
-
     public Shipper? Shipper { get; set; }
+    public bool IsActive { get; set; } = true;
 }
