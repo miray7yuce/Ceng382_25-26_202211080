@@ -1,0 +1,52 @@
+﻿@{
+    ViewData["Title"] = "Ana Sayfa";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Hoş Geldin 👋</h1>
+        <p class="page-subtitle">Sana yakın restoranları keşfet, sipariş ver.</p>
+    </div>
+    <a class="btn btn-primary" asp-controller="Menu" asp-action="Index">Menüyü Gör</a>
+</div>
+
+<div class="stat-grid">
+    <div class="stat-card">
+        <div class="stat-icon">🏪</div>
+        <div class="stat-info">
+            <div class="stat-value">—</div>
+            <div class="stat-label">Yakınındaki Restoran</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon">🍔</div>
+        <div class="stat-info">
+            <div class="stat-value">—</div>
+            <div class="stat-label">Aktif Menü Öğesi</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon">⭐</div>
+        <div class="stat-info">
+            <div class="stat-value">—</div>
+            <div class="stat-label">Ortalama Puan</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon">📦</div>
+        <div class="stat-info">
+            <div class="stat-value">—</div>
+            <div class="stat-label">Tamamlanan Sipariş</div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <span class="card-title">🗺 Yakınındaki Restoranlar</span>
+        <span class="badge badge-info">Google Maps — Yakında</span>
+    </div>
+    <p style="color: var(--text-secondary); font-size: 0.9rem;">
+        Konumun belirlendikten sonra yakındaki restoranlar burada listelenecek.
+    </p>
+</div>

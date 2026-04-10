@@ -1,0 +1,141 @@
+﻿<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] — yummy-yey</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body>
+<div class="app-shell">
+
+    <!-- NAVBAR -->
+    <nav class="navbar">
+        <a class="navbar-brand" asp-controller="Home" asp-action="Index">
+            <div class="brand-icon">🍽</div>
+            yummy-<span class="brand-dot">yey</span>
+        </a>
+
+        <ul class="navbar-nav">
+            <li><a class="nav-link" asp-controller="Home" asp-action="Index">Ana Sayfa</a></li>
+            <li><a class="nav-link" asp-controller="Menu" asp-action="Index">Menü</a></li>
+            @if (User.IsInRole("Admin"))
+            {
+                <li><a class="nav-link" asp-controller="Admin" asp-action="Index">Admin Panel</a></li>
+            }
+            @if (User.IsInRole("Caterer"))
+            {
+                <li><a class="nav-link" asp-controller="Caterer" asp-action="Dashboard">Dashboard</a></li>
+            }
+        </ul>
+
+        <div class="navbar-actions">
+            @if (User.Identity!.IsAuthenticated)
+            {
+                <div class="navbar-avatar" title="@User.Identity.Name">
+                    @User.Identity.Name?[0].ToString().ToUpper()
+                </div>
+                <a class="btn btn-ghost btn-sm" asp-controller="Account" asp-action="Logout">Çıkış</a>
+            }
+            else
+            {
+                <a class="btn btn-ghost btn-sm" asp-controller="Account" asp-action="Login">Giriş</a>
+                <a class="btn btn-primary btn-sm" asp-controller="Account" asp-action="Register">Kayıt Ol</a>
+            }
+        </div>
+    </nav>
+
+    <div class="main-content">
+        <!-- SIDEBAR -->
+        @if (User.Identity!.IsAuthenticated)
+        {
+            <aside class="sidebar">
+                @if (User.IsInRole("Admin"))
+                {
+                    <div class="sidebar-section">
+                        <div class="sidebar-label">Yönetim</div>
+                        <a class="sidebar-link" asp-controller="Admin" asp-action="Index">
+                            <span class="icon">📊</span> Dashboard
+                        </a>
+                        <a class="sidebar-link" asp-controller="Admin" asp-action="Users">
+                            <span class="icon">👥</span> Kullanıcılar
+                        </a>
+                        <a class="sidebar-link" asp-controller="Admin" asp-action="Caterers">
+                            <span class="icon">🏪</span> Caterer'lar
+                        </a>
+                        <a class="sidebar-link" asp-controller="Admin" asp-action="Orders">
+                            <span class="icon">📦</span> Siparişler
+                        </a>
+                        <a class="sidebar-link" asp-controller="Admin" asp-action="Logs">
+                            <span class="icon">📋</span> Loglar
+                        </a>
+                    </div>
+                }
+                else if (User.IsInRole("Caterer"))
+                {
+                    <div class="sidebar-section">
+                        <div class="sidebar-label">İşletme</div>
+                        <a class="sidebar-link" asp-controller="Caterer" asp-action="Dashboard">
+                            <span class="icon">📊</span> Dashboard
+                        </a>
+                        <a class="sidebar-link" asp-controller="Caterer" asp-action="Menu">
+                            <span class="icon">🍔</span> Menüm
+                        </a>
+                        <a class="sidebar-link" asp-controller="Caterer" asp-action="Orders">
+                            <span class="icon">📦</span> Siparişler
+                        </a>
+                        <a class="sidebar-link" asp-controller="Caterer" asp-action="Ratings">
+                            <span class="icon">⭐</span> Değerlendirmeler
+                        </a>
+                    </div>
+                }
+                else
+                {
+                    <div class="sidebar-section">
+                        <div class="sidebar-label">Hesabım</div>
+                        <a class="sidebar-link" asp-controller="User" asp-action="Dashboard">
+                            <span class="icon">🏠</span> Özet
+                        </a>
+                        <a class="sidebar-link" asp-controller="Menu" asp-action="Index">
+                            <span class="icon">🍽</span> Menü
+                        </a>
+                        <a class="sidebar-link" asp-controller="Cart" asp-action="Index">
+                            <span class="icon">🛒</span> Sepet
+                        </a>
+                        <a class="sidebar-link" asp-controller="Order" asp-action="History">
+                            <span class="icon">📦</span> Siparişlerim
+                        </a>
+                    </div>
+                }
+
+                <div class="sidebar-divider"></div>
+                <div class="sidebar-section">
+                    <a class="sidebar-link" asp-controller="Account" asp-action="Profile">
+                        <span class="icon">⚙️</span> Profil
+                    </a>
+                </div>
+            </aside>
+        }
+
+        <!-- MAIN -->
+        <main class="page-content">
+            @RenderBody()
+        </main>
+    </div>
+
+    <!-- FOOTER -->
+    <footer>
+        &copy; @DateTime.Now.Year <strong>yummy-yey</strong> — Tüm hakları saklıdır. |
+        <a asp-controller="Home" asp-action="Privacy">Gizlilik</a>
+    </footer>
+
+</div>
+
+<script src="~/lib/jquery/dist/jquery.min.js"></script>
+<script src="~/js/site.js" asp-append-version="true"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
