@@ -1,28 +1,37 @@
-﻿@{
+﻿@model List<CateringApp.Models.Entities.MenuItem>
+@{
     ViewData["Title"] = "Ana Sayfa";
 }
 
 <div class="page-header">
     <div>
         <h1 class="page-title">Hoş Geldin 👋</h1>
-        <p class="page-subtitle">Sana yakın restoranları keşfet, sipariş ver.</p>
+        <p class="page-subtitle">Sana yakın lezzetleri keşfet, sipariş ver.</p>
     </div>
-    <a class="btn btn-primary" asp-controller="Menu" asp-action="Index">Menüyü Gör</a>
 </div>
 
 <div class="stat-grid">
     <div class="stat-card">
-        <div class="stat-icon">🏪</div>
+        <div class="stat-icon">🍔</div>
         <div class="stat-info">
-            <div class="stat-value">—</div>
-            <div class="stat-label">Yakınındaki Restoran</div>
+            <div class="stat-value">@Model.Count</div>
+            <div class="stat-label">Aktif Menü Öğesi</div>
         </div>
     </div>
     <div class="stat-card">
-        <div class="stat-icon">🍔</div>
+        <div class="stat-icon">🏪</div>
         <div class="stat-info">
-            <div class="stat-value">—</div>
-            <div class="stat-label">Aktif Menü Öğesi</div>
+            <div class="stat-value">@Model.Select(m => m.CatererId).Distinct().Count()</div>
+            <div class="stat-label">Aktif Caterer</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon">💰</div>
+        <div class="stat-info">
+            <div class="stat-value">
+                @(Model.Any() ? "₺" + Model.Min(m => m.BasePrice).ToString("N0") : "—")
+            </div>
+            <div class="stat-label">En Düşük Fiyat</div>
         </div>
     </div>
     <div class="stat-card">
@@ -32,21 +41,80 @@
             <div class="stat-label">Ortalama Puan</div>
         </div>
     </div>
-    <div class="stat-card">
-        <div class="stat-icon">📦</div>
-        <div class="stat-info">
-            <div class="stat-value">—</div>
-            <div class="stat-label">Tamamlanan Sipariş</div>
-        </div>
-    </div>
 </div>
 
 <div class="card">
     <div class="card-header">
-        <span class="card-title">🗺 Yakınındaki Restoranlar</span>
-        <span class="badge badge-info">Google Maps — Yakında</span>
+        <span class="card-title">🍽 Mevcut Menüler</span>
+        <span class="badge badge-info">@Model.Count öğe</span>
     </div>
-    <p style="color: var(--text-secondary); font-size: 0.9rem;">
-        Konumun belirlendikten sonra yakındaki restoranlar burada listelenecek.
-    </p>
+
+    @if (!Model.Any())
+    {
+        <div style="text-align: center; padding: 3rem 1rem;">
+            <div style="font-size: 3rem; margin-bottom: 1rem;">🍽</div>
+            <p style="color: var(--text-secondary);">Henüz menüde öğe yok. Caterer'lar menü ekledikçe burada görünecek.</p>
+        </div>
+    }
+    else
+    {
+        <div class="menu-grid">
+            @foreach (var item in Model)
+            {
+                <div class="menu-card">
+                    <div class="menu-card-header">
+                        <span class="menu-icon">🍴</span>
+                    </div>
+                    <div class="menu-card-body">
+                        <div class="menu-card-name">@item.Name</div>
+                        @if (!string.IsNullOrEmpty(item.Description))
+                        {
+                            <div class="menu-card-desc">@item.Description</div>
+                        }
+                        <div class="menu-card-footer">
+                            <span class="menu-price">₺@item.BasePrice.ToString("N2")</span>
+                            @if (item.Caterer != null)
+                            {
+                                <span class="menu-caterer">🏪 @item.Caterer.BusinessName</span>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
 </div>
+
+@section Styles {
+<style>
+    .menu-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+        gap: 1rem;
+        padding: .5rem 0;
+    }
+    .menu-card {
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        overflow: hidden;
+        background: var(--bg-base);
+        transition: transform .2s, box-shadow .2s;
+    }
+    .menu-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(0,0,0,.15);
+    }
+    .menu-card-header {
+        background: linear-gradient(135deg, rgba(249,115,22,.15), rgba(249,115,22,.05));
+        padding: 1.5rem;
+        text-align: center;
+        font-size: 2.5rem;
+    }
+    .menu-card-body { padding: 1rem; }
+    .menu-card-name { font-weight: 600; font-size: 1rem; margin-bottom: .35rem; }
+    .menu-card-desc { font-size: .825rem; color: var(--text-secondary); margin-bottom: .75rem; line-height: 1.4; }
+    .menu-card-footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .25rem; }
+    .menu-price { font-weight: 700; color: var(--accent); font-size: 1rem; }
+    .menu-caterer { font-size: .775rem; color: var(--text-secondary); }
+</style>
+}

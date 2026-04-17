@@ -342,14 +342,12 @@ namespace CateringApp.Migrations
                         name: "FK_Ratings_Caterers_CatererId",
                         column: x => x.CatererId,
                         principalTable: "Caterers",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        principalColumn: "Id");
                     table.ForeignKey(
                         name: "FK_Ratings_MenuItems_MenuItemId",
                         column: x => x.MenuItemId,
                         principalTable: "MenuItems",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.SetNull);
+                        principalColumn: "Id");
                     table.ForeignKey(
                         name: "FK_Ratings_Orders_OrderId",
                         column: x => x.OrderId,

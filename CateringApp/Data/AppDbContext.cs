@@ -39,12 +39,12 @@ namespace CateringApp.Data
                 .Property(x => x.PriceModifier)
                 .HasColumnType("decimal(18,2)");
 
-            // UNIQUE RATING (fix duplicate issues)
+            // UNIQUE RATING
             builder.Entity<Rating>()
                 .HasIndex(x => new { x.UserId, x.OrderId, x.MenuItemId, x.CatererId })
                 .IsUnique();
 
-            // ORDERITEM RELATIONS (NO CASCADE)
+            // ORDERITEM RELATIONS
             builder.Entity<OrderItem>()
                 .HasOne(x => x.Order)
                 .WithMany(x => x.OrderItems)
@@ -57,7 +57,7 @@ namespace CateringApp.Data
                 .HasForeignKey(x => x.MenuItemId)
                 .OnDelete(DeleteBehavior.Restrict);
 
-            // RATING RELATIONS (ALL FIXED)
+            // RATING RELATIONS
             builder.Entity<Rating>()
                 .HasOne(x => x.Order)
                 .WithMany(x => x.Ratings)
@@ -68,13 +68,13 @@ namespace CateringApp.Data
                 .HasOne(x => x.MenuItem)
                 .WithMany(x => x.Ratings)
                 .HasForeignKey(x => x.MenuItemId)
-                .OnDelete(DeleteBehavior.SetNull);
+                .OnDelete(DeleteBehavior.NoAction); // SetNull → NoAction
 
             builder.Entity<Rating>()
                 .HasOne(x => x.Caterer)
                 .WithMany(x => x.Ratings)
                 .HasForeignKey(x => x.CatererId)
-                .OnDelete(DeleteBehavior.SetNull);
+                .OnDelete(DeleteBehavior.NoAction); // SetNull → NoAction
 
             builder.Entity<Rating>()
                 .HasOne(x => x.User)

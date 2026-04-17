@@ -1,0 +1,24 @@
+@{
+    ViewData["Title"] = "Erişim Reddedildi";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">🚫 Erişim Reddedildi</h1>
+        <p class="page-subtitle">Bu sayfaya erişim yetkiniz bulunmuyor.</p>
+    </div>
+</div>
+
+<div class="card" style="max-width: 480px;">
+    <div class="card-header">
+        <span class="card-title">Yetki Hatası</span>
+    </div>
+    <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">
+        Bu sayfayı görüntülemek için gerekli role sahip değilsiniz.
+        Farklı bir hesapla giriş yapabilir ya da ana sayfaya dönebilirsiniz.
+    </p>
+    <div style="display: flex; gap: .75rem;">
+        <a asp-controller="Home" asp-action="Index" class="btn btn-primary btn-sm">Ana Sayfa</a>
+        <a asp-controller="Account" asp-action="Login" class="btn btn-ghost btn-sm">Farklı Giriş</a>
+    </div>
+</div>

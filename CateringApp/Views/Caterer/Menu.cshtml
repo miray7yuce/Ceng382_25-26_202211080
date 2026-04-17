@@ -1,0 +1,77 @@
+@model List<CateringApp.Models.Entities.MenuItem>
+@{
+    ViewData["Title"] = "Menüm";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">🍔 Menüm</h1>
+        <p class="page-subtitle">@Model.Count öğe listeleniyor</p>
+    </div>
+    <a asp-controller="Caterer" asp-action="CreateMenuItem" class="btn btn-primary">+ Yeni Öğe</a>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">✅ @TempData["Success"]</div>
+}
+
+@if (!Model.Any())
+{
+    <div class="card" style="text-align: center; padding: 3rem;">
+        <div style="font-size: 3rem; margin-bottom: 1rem;">🍽</div>
+        <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">Henüz menü öğesi yok. İlk öğeni ekle!</p>
+        <a asp-controller="Caterer" asp-action="CreateMenuItem" class="btn btn-primary">Menü Öğesi Ekle</a>
+    </div>
+}
+else
+{
+    <div class="card">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Menü Adı</th>
+                    <th>Açıklama</th>
+                    <th>Fiyat</th>
+                    <th>Durum</th>
+                    <th>İşlemler</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model.OrderByDescending(m => m.CreatedAt))
+                {
+                    <tr>
+                        <td><strong>@item.Name</strong></td>
+                        <td style="color: var(--text-secondary); font-size: .875rem; max-width: 240px;">
+                            @(item.Description?.Length > 60
+                                ? item.Description.Substring(0, 60) + "…"
+                                : item.Description ?? "—")
+                        </td>
+                        <td><strong>₺@item.BasePrice.ToString("N2")</strong></td>
+                        <td>
+                            @if (item.IsAvailable)
+                            {
+                                <span class="badge badge-success">Aktif</span>
+                            }
+                            else
+                            {
+                                <span class="badge badge-warning">Pasif</span>
+                            }
+                        </td>
+                        <td>
+                            <div style="display: flex; gap: .5rem;">
+                                <a asp-action="EditMenuItem" asp-route-id="@item.Id"
+                                   class="btn btn-ghost btn-sm">Düzenle</a>
+                                <form asp-action="DeleteMenuItem" asp-route-id="@item.Id" method="post"
+                                      onsubmit="return confirm('@item.Name silinsin mi?');">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-danger btn-sm">Sil</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

@@ -1,0 +1,48 @@
+@model CateringApp.Models.ViewModels.CatererSetupViewModel
+@{
+    ViewData["Title"] = "İşletme Kur";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">🏪 İşletmeni Kur</h1>
+        <p class="page-subtitle">Caterer profilini oluşturmak için aşağıdaki bilgileri doldur.</p>
+    </div>
+</div>
+
+<div class="card" style="max-width: 540px;">
+    <div class="card-header">
+        <span class="card-title">İşletme Bilgileri</span>
+    </div>
+
+    <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
+
+    <form asp-action="Setup" method="post">
+        @Html.AntiForgeryToken()
+
+        <div class="form-group">
+            <label asp-for="BusinessName" class="form-label"></label>
+            <input asp-for="BusinessName" class="form-control" placeholder="Örn: Mehmet'in Mutfağı" />
+            <span asp-validation-for="BusinessName" class="field-validation-error"></span>
+        </div>
+
+        <div class="form-group">
+            <label asp-for="Description" class="form-label"></label>
+            <textarea asp-for="Description" class="form-control" rows="3"
+                      placeholder="İşletmeni kısaca tanıt..."></textarea>
+            <span asp-validation-for="Description" class="field-validation-error"></span>
+        </div>
+
+        <div class="form-group">
+            <label asp-for="Address" class="form-label"></label>
+            <input asp-for="Address" class="form-control" placeholder="Örn: Kızılay, Ankara" />
+            <span asp-validation-for="Address" class="field-validation-error"></span>
+        </div>
+
+        <button type="submit" class="btn btn-primary">İşletmemi Oluştur</button>
+    </form>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

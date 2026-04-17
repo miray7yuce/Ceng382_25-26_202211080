@@ -1,0 +1,98 @@
+@model CateringApp.Models.Entities.Caterer
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">📊 Dashboard</h1>
+        <p class="page-subtitle">@Model.BusinessName — işletme özeti</p>
+    </div>
+    <a asp-controller="Caterer" asp-action="CreateMenuItem" class="btn btn-primary">+ Menü Ekle</a>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">✅ @TempData["Success"]</div>
+}
+
+<div class="stat-grid">
+    <div class="stat-card">
+        <div class="stat-icon">🍔</div>
+        <div class="stat-info">
+            <div class="stat-value">@Model.MenuItems.Count</div>
+            <div class="stat-label">Toplam Menü Öğesi</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon">✅</div>
+        <div class="stat-info">
+            <div class="stat-value">@Model.MenuItems.Count(m => m.IsAvailable)</div>
+            <div class="stat-label">Aktif Öğe</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon">📋</div>
+        <div class="stat-info">
+            <div class="stat-value">@Model.MenuItems.Count(m => !m.IsAvailable)</div>
+            <div class="stat-label">Pasif Öğe</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon">🏪</div>
+        <div class="stat-info">
+            <div class="stat-value">@(Model.IsApproved ? "Aktif" : "Bekliyor")</div>
+            <div class="stat-label">İşletme Durumu</div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <span class="card-title">🍽 Son Eklenen Menüler</span>
+        <a asp-controller="Caterer" asp-action="Menu" class="btn btn-ghost btn-sm">Tümünü Gör</a>
+    </div>
+
+    @if (!Model.MenuItems.Any())
+    {
+        <p style="color: var(--text-secondary); font-size: .9rem; padding: 1rem 0;">
+            Henüz menü öğesi eklenmedi.
+            <a asp-controller="Caterer" asp-action="CreateMenuItem" style="color: var(--accent);">İlk öğeni ekle →</a>
+        </p>
+    }
+    else
+    {
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Ad</th>
+                    <th>Fiyat</th>
+                    <th>Durum</th>
+                    <th>Eklenme</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model.MenuItems.OrderByDescending(m => m.CreatedAt).Take(5))
+                {
+                    <tr>
+                        <td>@item.Name</td>
+                        <td>₺@item.BasePrice.ToString("N2")</td>
+                        <td>
+                            @if (item.IsAvailable)
+                            {
+                                <span class="badge badge-success">Aktif</span>
+                            }
+                            else
+                            {
+                                <span class="badge badge-warning">Pasif</span>
+                            }
+                        </td>
+                        <td style="color: var(--text-secondary); font-size: .85rem;">
+                            @item.CreatedAt.ToString("dd MMM yyyy")
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>

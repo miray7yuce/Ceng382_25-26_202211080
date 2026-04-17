@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace CateringApp.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20260410175726_InitialCreate")]
+    [Migration("20260417125247_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />
@@ -618,12 +618,12 @@ namespace CateringApp.Migrations
                     b.HasOne("CateringApp.Models.Entities.Caterer", "Caterer")
                         .WithMany("Ratings")
                         .HasForeignKey("CatererId")
-                        .OnDelete(DeleteBehavior.SetNull);
+                        .OnDelete(DeleteBehavior.NoAction);
 
                     b.HasOne("CateringApp.Models.Entities.MenuItem", "MenuItem")
                         .WithMany("Ratings")
                         .HasForeignKey("MenuItemId")
-                        .OnDelete(DeleteBehavior.SetNull);
+                        .OnDelete(DeleteBehavior.NoAction);
 
                     b.HasOne("CateringApp.Models.Entities.Order", "Order")
                         .WithMany("Ratings")

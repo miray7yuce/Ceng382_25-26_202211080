@@ -28,6 +28,12 @@ builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
 
+// Seed roles on startup
+using (var scope = app.Services.CreateScope())
+{
+    await RoleSeeder.SeedRolesAsync(scope.ServiceProvider);
+}
+
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Home/Error");

@@ -1,0 +1,88 @@
+@model CateringApp.Models.ViewModels.LoginViewModel
+@{
+    ViewData["Title"] = "Giriş Yap";
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Giriş Yap — yummy-yey</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <style>
+        body { display: flex; align-items: center; justify-content: center; min-height: 100vh; background: var(--bg-base); }
+        .auth-card {
+            width: 100%;
+            max-width: 420px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 2.5rem;
+            box-shadow: 0 8px 40px rgba(0,0,0,.18);
+        }
+        .auth-logo { text-align: center; margin-bottom: 2rem; font-size: 1.6rem; font-weight: 700; }
+        .auth-logo span { color: var(--accent); }
+        .auth-title { font-size: 1.25rem; font-weight: 600; margin-bottom: .25rem; }
+        .auth-sub { color: var(--text-secondary); font-size: .875rem; margin-bottom: 1.75rem; }
+        .form-group { margin-bottom: 1.1rem; }
+        .form-label { display: block; font-size: .825rem; font-weight: 500; color: var(--text-secondary); margin-bottom: .4rem; }
+        .form-control {
+            width: 100%; padding: .65rem .9rem; background: var(--bg-base);
+            border: 1px solid var(--border); border-radius: 8px; color: var(--text-primary);
+            font-size: .9rem; transition: border-color .2s;
+            box-sizing: border-box;
+        }
+        .form-control:focus { outline: none; border-color: var(--accent); }
+        .form-check { display: flex; align-items: center; gap: .5rem; font-size: .875rem; color: var(--text-secondary); margin-bottom: 1.25rem; }
+        .btn-block { width: 100%; padding: .75rem; font-size: .95rem; border-radius: 8px; }
+        .auth-footer { text-align: center; margin-top: 1.5rem; font-size: .875rem; color: var(--text-secondary); }
+        .auth-footer a { color: var(--accent); text-decoration: none; font-weight: 500; }
+        .validation-summary-errors { background: rgba(239,68,68,.12); border: 1px solid rgba(239,68,68,.3); border-radius: 8px; padding: .75rem 1rem; margin-bottom: 1rem; font-size: .875rem; color: #f87171; }
+        .field-validation-error { color: #f87171; font-size: .8rem; }
+    </style>
+</head>
+<body>
+<div class="auth-card">
+    <div class="auth-logo">🍽 yummy-<span>yey</span></div>
+    <div class="auth-title">Tekrar hoş geldin!</div>
+    <div class="auth-sub">Hesabına giriş yap.</div>
+
+    <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
+
+    <form asp-action="Login" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="returnUrl" value="@ViewData["ReturnUrl"]" />
+
+        <div class="form-group">
+            <label asp-for="Email" class="form-label"></label>
+            <input asp-for="Email" class="form-control" placeholder="ornek@email.com" autocomplete="email" />
+            <span asp-validation-for="Email" class="field-validation-error"></span>
+        </div>
+
+        <div class="form-group">
+            <label asp-for="Password" class="form-label"></label>
+            <input asp-for="Password" class="form-control" placeholder="••••••••" autocomplete="current-password" />
+            <span asp-validation-for="Password" class="field-validation-error"></span>
+        </div>
+
+        <div class="form-check">
+            <input asp-for="RememberMe" type="checkbox" />
+            <label asp-for="RememberMe">Beni Hatırla</label>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block">Giriş Yap</button>
+    </form>
+
+    <div class="auth-footer">
+        Hesabın yok mu? <a asp-controller="Account" asp-action="Register">Kayıt Ol</a>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}
+</body>
+</html>
