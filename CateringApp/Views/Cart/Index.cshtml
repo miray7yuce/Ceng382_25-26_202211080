@@ -1,0 +1,232 @@
+@model CateringApp.Models.ViewModels.CartViewModel
+@{
+    ViewData["Title"] = "Sepetim";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">🛒 Sepetim</h1>
+        <p class="page-subtitle">Siparişinizi gözden geçirin ve ödemeye geçin.</p>
+    </div>
+    @if (!Model.IsEmpty)
+    {
+        <form asp-action="Clear" method="post" onsubmit="return confirm('Sepeti temizlemek istediğinizden emin misiniz?')">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-ghost btn-sm">Sepeti Temizle</button>
+        </form>
+    }
+</div>
+
+@if (TempData["CartSuccess"] != null)
+{
+    <div class="alert alert-success">@TempData["CartSuccess"]</div>
+}
+@if (TempData["CartWarning"] != null)
+{
+    <div class="alert alert-warning">@TempData["CartWarning"]</div>
+}
+
+@if (Model.IsEmpty)
+{
+    <div class="card" style="text-align:center; padding:3rem 1rem;">
+        <div style="font-size:4rem; margin-bottom:1rem;">🛒</div>
+        <p style="color:var(--text-secondary); font-size:1.1rem; margin-bottom:1.5rem;">Sepetiniz boş.</p>
+        <a asp-controller="Home" asp-action="Index" class="btn btn-primary">Menüye Git</a>
+    </div>
+}
+else
+{
+    <div class="cart-layout">
+        <!-- Items -->
+        <div class="cart-items">
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">🍴 Sipariş Detayları</span>
+                    <span class="badge badge-info">@Model.TotalItems ürün</span>
+                </div>
+                @foreach (var item in Model.Items)
+                {
+                    <div class="cart-item">
+                        <div class="cart-item-info">
+                            <div class="cart-item-name">@item.MenuItemName</div>
+                            <div class="cart-item-caterer">🏪 @item.CatererName</div>
+                            @if (item.SelectedOptions.Any())
+                            {
+                                <div class="cart-item-options">
+                                    @foreach (var opt in item.SelectedOptions)
+                                    {
+                                        <span class="option-tag">
+                                            @opt.OptionName
+                                            @if (opt.PriceModifier != 0)
+                                            {
+                                                <span class="option-price">+₺@opt.PriceModifier.ToString("N2")</span>
+                                            }
+                                        </span>
+                                    }
+                                </div>
+                            }
+                            <div class="cart-item-unit-price">Birim: ₺@item.UnitPrice.ToString("N2")</div>
+                        </div>
+
+                        <div class="cart-item-controls">
+                            <form asp-action="Update" method="post" class="qty-form">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="key" value="@item.Key" />
+                                <div class="qty-control">
+                                    <button type="button" class="qty-btn" onclick="changeQty(this, -1)">−</button>
+                                    <input type="number" name="quantity" value="@item.Quantity"
+                                           min="1" max="99" class="qty-input" onchange="this.form.submit()" />
+                                    <button type="button" class="qty-btn" onclick="changeQty(this, 1)">+</button>
+                                </div>
+                            </form>
+
+                            <div class="cart-item-subtotal">₺@item.SubTotal.ToString("N2")</div>
+
+                            <form asp-action="Remove" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="key" value="@item.Key" />
+                                <button type="submit" class="btn-remove" title="Kaldır">✕</button>
+                            </form>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Summary -->
+        <div class="cart-summary">
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">💰 Sipariş Özeti</span>
+                </div>
+                <div class="summary-rows">
+                    @foreach (var item in Model.Items)
+                    {
+                        <div class="summary-row">
+                            <span class="summary-item-name">@item.MenuItemName × @item.Quantity</span>
+                            <span>₺@item.SubTotal.ToString("N2")</span>
+                        </div>
+                    }
+                    <div class="summary-divider"></div>
+                    <div class="summary-row summary-total">
+                        <span>Toplam</span>
+                        <span class="total-price">₺@Model.TotalAmount.ToString("N2")</span>
+                    </div>
+                </div>
+                <div style="padding: 1rem;">
+                    <a asp-controller="Cart" asp-action="Checkout" class="btn btn-primary btn-block">
+                        Ödemeye Geç →
+                    </a>
+                    <a asp-controller="Home" asp-action="Index"
+                       style="display:block; text-align:center; margin-top:.75rem; font-size:.875rem; color:var(--text-secondary);">
+                        ← Alışverişe Devam Et
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@section Styles {
+<style>
+.cart-layout {
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: 1.5rem;
+    align-items: start;
+}
+.cart-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--border);
+    gap: 1rem;
+}
+.cart-item:last-child { border-bottom: none; }
+.cart-item-name { font-weight: 600; font-size: 1rem; margin-bottom: .2rem; }
+.cart-item-caterer { font-size: .8rem; color: var(--text-secondary); margin-bottom: .4rem; }
+.cart-item-options { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: .4rem; }
+.option-tag {
+    background: rgba(249,115,22,.12);
+    border: 1px solid rgba(249,115,22,.3);
+    color: var(--accent-light);
+    padding: .15rem .5rem;
+    border-radius: 20px;
+    font-size: .75rem;
+}
+.option-price { color: var(--accent); margin-left: .25rem; }
+.cart-item-unit-price { font-size: .8rem; color: var(--text-muted); }
+.cart-item-controls {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    flex-shrink: 0;
+}
+.qty-form { display: inline; }
+.qty-control { display: flex; align-items: center; gap: .35rem; }
+.qty-btn {
+    width: 28px; height: 28px;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text-primary);
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 1rem;
+    line-height: 1;
+}
+.qty-btn:hover { background: var(--bg-hover); border-color: var(--accent); }
+.qty-input {
+    width: 48px; height: 28px;
+    text-align: center;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text-primary);
+    font-size: .9rem;
+}
+.qty-input::-webkit-inner-spin-button { -webkit-appearance: none; }
+.cart-item-subtotal { font-weight: 700; color: var(--accent); min-width: 70px; text-align: right; }
+.btn-remove {
+    background: none; border: none;
+    color: var(--danger); cursor: pointer;
+    font-size: 1rem; padding: .25rem;
+    opacity: .7;
+}
+.btn-remove:hover { opacity: 1; }
+
+.summary-rows { padding: .5rem 1.25rem 0; }
+.summary-row {
+    display: flex; justify-content: space-between;
+    padding: .4rem 0; font-size: .9rem; color: var(--text-secondary);
+}
+.summary-item-name { max-width: 160px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.summary-divider { border-top: 1px solid var(--border); margin: .5rem 0; }
+.summary-total { font-weight: 700; font-size: 1rem; color: var(--text-primary); }
+.total-price { color: var(--accent); font-size: 1.1rem; }
+.btn-block { display: block; width: 100%; text-align: center; }
+
+.alert { padding: .75rem 1rem; border-radius: 8px; margin-bottom: 1rem; font-size: .9rem; }
+.alert-success { background: rgba(63,185,80,.15); border: 1px solid rgba(63,185,80,.3); color: #3fb950; }
+.alert-warning { background: rgba(210,153,34,.15); border: 1px solid rgba(210,153,34,.3); color: #d29922; }
+
+@@media (max-width: 768px) {
+    .cart-layout { grid-template-columns: 1fr; }
+    .cart-item { flex-direction: column; }
+}
+</style>
+}
+
+@section Scripts {
+<script>
+function changeQty(btn, delta) {
+    var form = btn.closest('.qty-form');
+    var input = form.querySelector('.qty-input');
+    var val = parseInt(input.value) + delta;
+    if (val < 1) val = 1;
+    if (val > 99) val = 99;
+    input.value = val;
+    form.submit();
+}
+</script>
+}

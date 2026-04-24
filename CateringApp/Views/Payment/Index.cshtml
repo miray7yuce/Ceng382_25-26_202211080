@@ -1,0 +1,217 @@
+@model CateringApp.Models.ViewModels.PaymentViewModel
+@{
+    ViewData["Title"] = "Ödeme";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">💳 Ödeme</h1>
+        <p class="page-subtitle">Kart bilgilerinizi girin ve siparişinizi tamamlayın.</p>
+    </div>
+    <a asp-controller="Cart" asp-action="Index" class="btn btn-ghost btn-sm">← Sepete Dön</a>
+</div>
+
+<div class="sim-banner">
+    ⚠️ <strong>Simülasyon Modu</strong> — Gerçek kart bilgisi girmeyin. Bu bir demo ödemesidir.
+</div>
+
+<div class="payment-layout">
+    <!-- Payment Form -->
+    <div>
+        <form asp-action="Process" method="post" id="paymentForm">
+            @Html.AntiForgeryToken()
+
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">💳 Kart Bilgileri</span>
+                </div>
+                <div class="card-body">
+                    <div class="form-group">
+                        <label asp-for="CardHolderName" class="form-label"></label>
+                        <input asp-for="CardHolderName" class="form-control" placeholder="Ad Soyad" autocomplete="off" />
+                        <span asp-validation-for="CardHolderName" class="field-validation"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label asp-for="CardNumber" class="form-label"></label>
+                        <input asp-for="CardNumber" class="form-control card-number-input"
+                               placeholder="0000 0000 0000 0000" maxlength="19"
+                               autocomplete="off" inputmode="numeric" />
+                        <span asp-validation-for="CardNumber" class="field-validation"></span>
+                    </div>
+
+                    <div class="form-row-2">
+                        <div class="form-group">
+                            <label asp-for="ExpiryDate" class="form-label"></label>
+                            <input asp-for="ExpiryDate" class="form-control"
+                                   placeholder="AA/YY" maxlength="5" autocomplete="off" />
+                            <span asp-validation-for="ExpiryDate" class="field-validation"></span>
+                        </div>
+                        <div class="form-group">
+                            <label asp-for="Cvv" class="form-label"></label>
+                            <input asp-for="Cvv" class="form-control"
+                                   placeholder="CVV" maxlength="4" autocomplete="off" />
+                            <span asp-validation-for="Cvv" class="field-validation"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card" style="margin-top: 1rem;">
+                <div class="card-header">
+                    <span class="card-title">📍 Teslimat Bilgisi</span>
+                </div>
+                <div class="card-body">
+                    <div class="form-group">
+                        <label asp-for="DeliveryAddress" class="form-label"></label>
+                        <textarea asp-for="DeliveryAddress" class="form-control" rows="3"
+                                  placeholder="Tam adresinizi girin..."></textarea>
+                        <span asp-validation-for="DeliveryAddress" class="field-validation"></span>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- Order Summary -->
+    <div>
+        <div class="card order-summary-card">
+            <div class="card-header">
+                <span class="card-title">🧾 Sipariş Özeti</span>
+            </div>
+            <div class="summary-caterer">
+                <span>🏪</span>
+                <strong>@Model.Cart.Items.FirstOrDefault()?.CatererName</strong>
+            </div>
+
+            <div class="summary-items">
+                @foreach (var item in Model.Cart.Items)
+                {
+                    <div class="summary-item">
+                        <div class="summary-item-details">
+                            <div class="summary-item-name">@item.MenuItemName</div>
+                            @if (item.SelectedOptions.Any())
+                            {
+                                <div class="summary-item-opts">
+                                    @string.Join(", ", item.SelectedOptions.Select(o =>
+                                        o.PriceModifier != 0 ? $"{o.OptionName} (+₺{o.PriceModifier:N2})" : o.OptionName))
+                                </div>
+                            }
+                            <div class="summary-item-qty">x@item.Quantity</div>
+                        </div>
+                        <div class="summary-item-price">₺@item.SubTotal.ToString("N2")</div>
+                    </div>
+                }
+            </div>
+
+            <div class="summary-total-block">
+                <div class="summary-total-row">
+                    <span>Ara Toplam</span>
+                    <span>₺@Model.Cart.TotalAmount.ToString("N2")</span>
+                </div>
+                <div class="summary-total-row">
+                    <span>Teslimat Ücreti</span>
+                    <span class="text-success">Ücretsiz</span>
+                </div>
+                <div class="summary-total-row total-final">
+                    <span>Toplam</span>
+                    <span>₺@Model.Cart.TotalAmount.ToString("N2")</span>
+                </div>
+            </div>
+
+            <div style="padding: 1rem;">
+                <button type="submit" form="paymentForm" class="btn btn-primary btn-block btn-pay">
+                    🔒 Ödemeyi Tamamla — ₺@Model.Cart.TotalAmount.ToString("N2")
+                </button>
+                <p class="payment-note">
+                    🔒 Güvenli Simülasyon Ödemesi — Gerçek ödeme alınmaz.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+<style>
+.sim-banner {
+    background: rgba(210,153,34,.15);
+    border: 1px solid rgba(210,153,34,.4);
+    color: #d29922;
+    padding: .75rem 1rem;
+    border-radius: 8px;
+    margin-bottom: 1.5rem;
+    font-size: .9rem;
+}
+.payment-layout {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 1.5rem;
+    align-items: start;
+}
+.card-body { padding: 1.25rem; }
+.form-group { margin-bottom: 1rem; }
+.form-label { display: block; font-weight: 600; font-size: .875rem; margin-bottom: .4rem; color: var(--text-secondary); }
+.form-control {
+    width: 100%;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text-primary);
+    padding: .6rem .85rem;
+    font-size: .9rem;
+    transition: border-color .15s;
+}
+.form-control:focus { outline: none; border-color: var(--accent); }
+.form-control::placeholder { color: var(--text-muted); }
+textarea.form-control { resize: vertical; }
+.form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+.field-validation { font-size: .8rem; color: var(--danger); display: block; margin-top: .25rem; }
+
+.order-summary-card {}
+.summary-caterer { padding: .5rem 1.25rem; font-size: .9rem; color: var(--text-secondary); border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: .5rem; }
+.summary-items { padding: .5rem 0; }
+.summary-item { display: flex; justify-content: space-between; align-items: flex-start; padding: .6rem 1.25rem; gap: .75rem; }
+.summary-item:not(:last-child) { border-bottom: 1px solid rgba(255,255,255,.04); }
+.summary-item-name { font-weight: 500; font-size: .9rem; }
+.summary-item-opts { font-size: .775rem; color: var(--text-muted); margin-top: .15rem; }
+.summary-item-qty { font-size: .8rem; color: var(--text-secondary); }
+.summary-item-price { font-weight: 700; font-size: .9rem; color: var(--accent); flex-shrink: 0; }
+
+.summary-total-block { border-top: 1px solid var(--border); padding: .75rem 1.25rem; }
+.summary-total-row { display: flex; justify-content: space-between; padding: .3rem 0; font-size: .9rem; color: var(--text-secondary); }
+.summary-total-row.total-final { font-weight: 700; font-size: 1.1rem; color: var(--text-primary); padding-top: .5rem; border-top: 1px dashed var(--border); margin-top: .3rem; }
+.summary-total-row.total-final span:last-child { color: var(--accent); }
+.text-success { color: var(--success); }
+
+.btn-pay { font-size: 1rem; padding: .85rem 1.5rem; }
+.btn-block { display: block; width: 100%; }
+.payment-note { text-align: center; font-size: .775rem; color: var(--text-muted); margin-top: .6rem; }
+
+@@media (max-width: 768px) {
+    .payment-layout { grid-template-columns: 1fr; }
+}
+</style>
+}
+
+@section Scripts {
+@await Html.PartialAsync("_ValidationScriptsPartial")
+<script>
+// Card number formatting
+document.querySelector('.card-number-input').addEventListener('input', function(e) {
+    var val = e.target.value.replace(/\D/g, '').substring(0, 16);
+    e.target.value = val.replace(/(.{4})/g, '$1 ').trim();
+});
+
+// Expiry date formatting
+document.querySelector('[name="ExpiryDate"]').addEventListener('input', function(e) {
+    var val = e.target.value.replace(/\D/g, '').substring(0, 4);
+    if (val.length >= 2) val = val.substring(0, 2) + '/' + val.substring(2);
+    e.target.value = val;
+});
+
+// CVV: digits only
+document.querySelector('[name="Cvv"]').addEventListener('input', function(e) {
+    e.target.value = e.target.value.replace(/\D/g, '').substring(0, 4);
+});
+</script>
+}

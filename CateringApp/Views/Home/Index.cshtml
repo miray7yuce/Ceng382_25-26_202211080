@@ -78,6 +78,13 @@
                                 <span class="menu-caterer">🏪 @item.Caterer.BusinessName</span>
                             }
                         </div>
+                        @if (User.IsInRole("User"))
+                        {
+                            <a asp-controller="Cart" asp-action="Add" asp-route-id="@item.Id"
+                               class="btn-add-cart">
+                                🛒 Sepete Ekle
+                            </a>
+                        }
                     </div>
                 </div>
             }
@@ -116,5 +123,18 @@
     .menu-card-footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .25rem; }
     .menu-price { font-weight: 700; color: var(--accent); font-size: 1rem; }
     .menu-caterer { font-size: .775rem; color: var(--text-secondary); }
+    .btn-add-cart {
+        display: block; width: 100%; text-align: center;
+        margin-top: .75rem;
+        padding: .45rem .75rem;
+        background: var(--accent);
+        color: #fff;
+        border-radius: 8px;
+        font-size: .825rem;
+        font-weight: 600;
+        text-decoration: none;
+        transition: background .15s;
+    }
+    .btn-add-cart:hover { background: var(--accent-dark); color: #fff; }
 </style>
 }

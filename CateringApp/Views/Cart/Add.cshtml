@@ -1,0 +1,240 @@
+@model CateringApp.Models.ViewModels.AddToCartViewModel
+@{
+    ViewData["Title"] = "Sepete Ekle";
+}
+
+<div class="page-header">
+    <div>
+        <h1 class="page-title">Sepete Ekle</h1>
+        <p class="page-subtitle">Özelleştirme seçeneklerini belirleyin ve sepete ekleyin.</p>
+    </div>
+    <a asp-controller="Home" asp-action="Index" class="btn btn-ghost btn-sm">← Menüye Dön</a>
+</div>
+
+<div class="add-cart-layout">
+    <div class="card item-detail-card">
+        <div class="item-header">
+            <div class="item-icon-large">🍴</div>
+            <div>
+                <div class="item-title">@Model.MenuItemName</div>
+                @if (!string.IsNullOrEmpty(Model.Description))
+                {
+                    <div class="item-desc">@Model.Description</div>
+                }
+                <div class="item-meta">
+                    <span class="badge badge-info">🏪 @Model.CatererName</span>
+                    <span class="item-base-price">Taban Fiyat: ₺@Model.BasePrice.ToString("N2")</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <form id="addToCartForm" asp-controller="Cart" asp-action="Add" method="post" class="card form-card">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="menuItemId" value="@Model.MenuItemId" />
+        <div id="selected-options-container"></div>
+
+        @if (Model.CustomizationGroups.Any())
+        {
+            <div class="form-section">
+                <h3 class="section-title">Özelleştirme Seçenekleri</h3>
+                @foreach (var group in Model.CustomizationGroups)
+                {
+                    <div class="customization-group">
+                        <div class="group-header">
+                            <span class="group-name">@group.GroupName</span>
+                            @if (group.IsRequired)
+                            {
+                                <span class="badge badge-warning">Zorunlu</span>
+                            }
+                            @if (group.IsMultiSelect)
+                            {
+                                <span class="badge badge-info" style="font-size:.7rem;">Çoklu Seçim</span>
+                            }
+                        </div>
+                        <div class="group-options">
+                            @foreach (var opt in group.Options)
+                            {
+                                <label class="option-label @(group.IsMultiSelect ? "checkbox-label" : "radio-label")">
+                                    @if (group.IsMultiSelect)
+                                    {
+                                        <input type="checkbox"
+                                               class="option-input multi-select"
+                                               value="@opt.OptionId" />
+                                    }
+                                    else
+                                    {
+                                        <input type="radio"
+                                               name="radio_group_@group.GroupId"
+                                               class="option-input single-select"
+                                               value="@opt.OptionId"
+                                               @(group.IsRequired ? "required" : "") />
+                                    }
+                                    <span class="option-check-mark"></span>
+                                    <span class="option-name">
+                                        @opt.OptionName
+                                        @if (opt.IsRemovable)
+                                        {
+                                            <span style="color:var(--text-muted); font-size:.75rem;">(çıkarılabilir)</span>
+                                        }
+                                    </span>
+                                    @if (opt.PriceModifier != 0)
+                                    {
+                                        <span class="option-modifier @(opt.PriceModifier > 0 ? "positive" : "negative")">
+                                            @(opt.PriceModifier > 0 ? "+" : "")₺@opt.PriceModifier.ToString("N2")
+                                        </span>
+                                    }
+                                </label>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <p class="no-options">Bu ürün için özelleştirme seçeneği bulunmuyor.</p>
+        }
+
+        <div class="form-section">
+            <label class="form-label" for="quantity">Adet</label>
+            <div class="qty-selector">
+                <button type="button" class="qty-btn" onclick="adjustQty(-1)">−</button>
+                <input type="number" id="quantity" name="quantity" value="1" min="1" max="99"
+                       class="qty-input-lg" />
+                <button type="button" class="qty-btn" onclick="adjustQty(1)">+</button>
+            </div>
+        </div>
+
+        <div class="price-preview">
+            <span class="price-label">Tahmini Fiyat:</span>
+            <span class="price-value" id="pricePreview">₺@Model.BasePrice.ToString("N2")</span>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block btn-lg">
+            🛒 Sepete Ekle
+        </button>
+    </form>
+</div>
+
+@section Styles {
+<style>
+.add-cart-layout { display: grid; grid-template-columns: 1fr; gap: 1.5rem; max-width: 640px; }
+.item-header { display: flex; gap: 1.25rem; padding: 1.25rem; align-items: flex-start; }
+.item-icon-large { font-size: 3rem; flex-shrink: 0; background: rgba(249,115,22,.1); border-radius: 12px; width: 72px; height: 72px; display: flex; align-items: center; justify-content: center; }
+.item-title { font-size: 1.25rem; font-weight: 700; margin-bottom: .35rem; }
+.item-desc { color: var(--text-secondary); font-size: .9rem; margin-bottom: .6rem; line-height: 1.4; }
+.item-meta { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
+.item-base-price { font-size: .875rem; color: var(--text-secondary); }
+
+.form-card { padding: 1.5rem; }
+.form-section { margin-bottom: 1.5rem; }
+.section-title { font-size: 1rem; font-weight: 600; margin-bottom: 1rem; color: var(--text-primary); }
+.no-options { color: var(--text-secondary); font-size: .9rem; margin-bottom: 1rem; }
+
+.customization-group { margin-bottom: 1.25rem; }
+.group-header { display: flex; align-items: center; gap: .5rem; margin-bottom: .6rem; }
+.group-name { font-weight: 600; font-size: .9rem; }
+.group-options { display: flex; flex-direction: column; gap: .4rem; }
+
+.option-label {
+    display: flex; align-items: center; gap: .6rem;
+    padding: .6rem .85rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all .15s;
+    background: var(--bg-card);
+}
+.option-label:hover { border-color: var(--accent); background: var(--bg-hover); }
+.option-label input { display: none; }
+.option-label input:checked ~ .option-check-mark { background: var(--accent); border-color: var(--accent); }
+.option-label input:checked ~ .option-name { color: var(--text-primary); }
+.option-label:has(input:checked) { border-color: var(--accent); background: rgba(249,115,22,.08); }
+
+.option-check-mark {
+    width: 16px; height: 16px; border-radius: 50%;
+    border: 2px solid var(--border);
+    flex-shrink: 0; transition: all .15s;
+}
+.checkbox-label .option-check-mark { border-radius: 4px; }
+
+.option-name { flex: 1; font-size: .9rem; color: var(--text-secondary); }
+.option-modifier { font-size: .85rem; font-weight: 600; flex-shrink: 0; }
+.option-modifier.positive { color: var(--accent); }
+.option-modifier.negative { color: var(--success); }
+
+.form-label { display: block; font-weight: 600; font-size: .9rem; margin-bottom: .5rem; }
+.qty-selector { display: flex; align-items: center; gap: .5rem; }
+.qty-btn { width: 36px; height: 36px; border: 1px solid var(--border); background: var(--bg-card); color: var(--text-primary); border-radius: 8px; cursor: pointer; font-size: 1.2rem; line-height: 1; }
+.qty-btn:hover { background: var(--bg-hover); border-color: var(--accent); }
+.qty-input-lg { width: 64px; height: 36px; text-align: center; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 8px; color: var(--text-primary); font-size: 1rem; }
+.qty-input-lg::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+.price-preview {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: .85rem 1rem;
+    background: rgba(249,115,22,.08);
+    border: 1px solid rgba(249,115,22,.3);
+    border-radius: 8px;
+    margin-bottom: 1rem;
+}
+.price-label { font-weight: 600; color: var(--text-secondary); }
+.price-value { font-size: 1.25rem; font-weight: 700; color: var(--accent); }
+.btn-lg { padding: .85rem 1.5rem; font-size: 1rem; }
+.btn-block { display: block; width: 100%; text-align: center; }
+</style>
+}
+
+@section Scripts {
+<script>
+    var basePrice = @Model.BasePrice.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+    var optionPrices = {
+        @foreach (var g in Model.CustomizationGroups)
+        {
+            @foreach (var o in g.Options)
+            {
+                @:@o.OptionId: @o.PriceModifier.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture),
+            }
+        }
+    };
+
+    function updatePrice() {
+        var qty = parseInt(document.getElementById('quantity').value) || 1;
+        var extra = 0;
+        document.querySelectorAll('.option-input:checked').forEach(function(el) {
+            extra += (optionPrices[el.value] || 0);
+        });
+        var total = (basePrice + extra) * qty;
+        document.getElementById('pricePreview').textContent = '₺' + total.toFixed(2).replace('.', ',');
+    }
+
+    document.querySelectorAll('.option-input').forEach(function(el) {
+        el.addEventListener('change', updatePrice);
+    });
+
+    document.getElementById('quantity').addEventListener('input', updatePrice);
+
+    function adjustQty(delta) {
+        var inp = document.getElementById('quantity');
+        var val = parseInt(inp.value) + delta;
+        if (val < 1) val = 1;
+        if (val > 99) val = 99;
+        inp.value = val;
+        updatePrice();
+    }
+
+    // On submit: collect all selected options into hidden inputs
+    document.getElementById('addToCartForm').addEventListener('submit', function() {
+        var container = document.getElementById('selected-options-container');
+        container.innerHTML = '';
+        document.querySelectorAll('.option-input:checked').forEach(function(el) {
+            var hidden = document.createElement('input');
+            hidden.type = 'hidden';
+            hidden.name = 'selectedOptionIds';
+            hidden.value = el.value;
+            container.appendChild(hidden);
+        });
+    });
+</script>
+}

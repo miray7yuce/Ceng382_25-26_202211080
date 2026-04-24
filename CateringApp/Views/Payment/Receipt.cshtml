@@ -1,0 +1,182 @@
+@model CateringApp.Models.ViewModels.ReceiptViewModel
+@{
+    ViewData["Title"] = "Sipariş Fişi";
+    Layout = "_Layout";
+}
+
+<div class="page-header no-print">
+    <div>
+        <h1 class="page-title">✅ Sipariş Onaylandı!</h1>
+        <p class="page-subtitle">Siparişiniz başarıyla alındı. Aşağıda sipariş detaylarınızı görebilirsiniz.</p>
+    </div>
+    <div style="display:flex; gap:.5rem;">
+        <button onclick="window.print()" class="btn btn-ghost btn-sm no-print">🖨 Yazdır</button>
+        <a asp-controller="Payment" asp-action="Agreement" asp-route-orderId="@Model.OrderId"
+           class="btn btn-primary btn-sm no-print" target="_blank">📄 Sözleşme</a>
+        <a asp-controller="Home" asp-action="Index" class="btn btn-ghost btn-sm no-print">Ana Sayfa</a>
+    </div>
+</div>
+
+<div class="receipt-wrapper">
+    <div class="receipt">
+        <!-- Receipt Header -->
+        <div class="receipt-header">
+            <div class="receipt-brand">yummy-yey</div>
+            <div class="receipt-title">SİPARİŞ FİŞİ</div>
+            <div class="receipt-code">@Model.OrderCode</div>
+        </div>
+
+        <!-- Status -->
+        <div class="receipt-status">
+            <span class="status-badge">✅ Ödeme Onaylandı</span>
+        </div>
+
+        <!-- Info rows -->
+        <div class="receipt-section">
+            <div class="receipt-row">
+                <span class="r-label">Tarih</span>
+                <span class="r-val">@Model.OrderDate.ToString("dd/MM/yyyy HH:mm")</span>
+            </div>
+            <div class="receipt-row">
+                <span class="r-label">Müşteri</span>
+                <span class="r-val">@Model.CustomerName</span>
+            </div>
+            <div class="receipt-row">
+                <span class="r-label">E-posta</span>
+                <span class="r-val">@Model.CustomerEmail</span>
+            </div>
+            <div class="receipt-row">
+                <span class="r-label">İşletme</span>
+                <span class="r-val">@Model.CatererName</span>
+            </div>
+            <div class="receipt-row">
+                <span class="r-label">Teslimat Adresi</span>
+                <span class="r-val">@Model.DeliveryAddress</span>
+            </div>
+            @if (!string.IsNullOrEmpty(Model.MaskedCardNumber))
+            {
+                <div class="receipt-row">
+                    <span class="r-label">Kart</span>
+                    <span class="r-val">@Model.MaskedCardNumber</span>
+                </div>
+            }
+        </div>
+
+        <div class="receipt-divider">- - - - - - - - - - - - - - - - - -</div>
+
+        <!-- Items -->
+        <div class="receipt-items-header">
+            <span>Ürün</span>
+            <span>Adet</span>
+            <span>Tutar</span>
+        </div>
+        @foreach (var item in Model.Items)
+        {
+            <div class="receipt-item">
+                <div class="receipt-item-main">
+                    <span class="receipt-item-name">@item.MenuItemName</span>
+                    <span class="receipt-item-qty">x@item.Quantity</span>
+                    <span class="receipt-item-price">₺@item.SubTotal.ToString("N2")</span>
+                </div>
+                @if (item.SelectedOptionLabels.Any())
+                {
+                    <div class="receipt-item-opts">
+                        @string.Join(" · ", item.SelectedOptionLabels)
+                    </div>
+                }
+                <div class="receipt-item-unit">Birim: ₺@item.UnitPrice.ToString("N2")</div>
+            </div>
+        }
+
+        <div class="receipt-divider">- - - - - - - - - - - - - - - - - -</div>
+
+        <!-- Totals -->
+        <div class="receipt-totals">
+            <div class="receipt-row">
+                <span class="r-label">Ara Toplam</span>
+                <span class="r-val">₺@Model.TotalAmount.ToString("N2")</span>
+            </div>
+            <div class="receipt-row">
+                <span class="r-label">Teslimat</span>
+                <span class="r-val" style="color:#3fb950;">Ücretsiz</span>
+            </div>
+            <div class="receipt-row receipt-grand-total">
+                <span class="r-label">TOPLAM</span>
+                <span class="r-val">₺@Model.TotalAmount.ToString("N2")</span>
+            </div>
+        </div>
+
+        <div class="receipt-divider">- - - - - - - - - - - - - - - - - -</div>
+
+        <!-- Footer -->
+        <div class="receipt-footer">
+            <p>Siparişiniz için teşekkürler! 🍽</p>
+            <p>Bu fiş simülasyon amaçlıdır. Gerçek ödeme alınmamıştır.</p>
+            <p style="margin-top: .5rem; font-size: .7rem; opacity: .6;">yummy-yey &copy; @DateTime.Now.Year</p>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+<style>
+.receipt-wrapper { display: flex; justify-content: center; padding: 1rem 0 3rem; }
+.receipt {
+    background: #fff;
+    color: #111;
+    width: 100%;
+    max-width: 420px;
+    border-radius: 8px;
+    box-shadow: 0 8px 40px rgba(0,0,0,.4);
+    font-family: 'Courier New', monospace;
+    overflow: hidden;
+}
+.receipt-header {
+    background: #111;
+    color: #fff;
+    text-align: center;
+    padding: 1.5rem 1rem 1rem;
+}
+.receipt-brand { font-size: 1.5rem; font-weight: 800; letter-spacing: 2px; margin-bottom: .25rem; }
+.receipt-title { font-size: .75rem; letter-spacing: 4px; opacity: .7; margin-bottom: .5rem; }
+.receipt-code { font-size: 1rem; font-weight: 700; color: #f97316; }
+.receipt-status { text-align: center; padding: .75rem; background: #f0fdf4; border-bottom: 1px dashed #d1d5db; }
+.status-badge { font-size: .875rem; color: #16a34a; font-weight: 600; }
+.receipt-section { padding: .75rem 1.25rem; }
+.receipt-row { display: flex; justify-content: space-between; padding: .25rem 0; font-size: .8rem; }
+.r-label { color: #6b7280; }
+.r-val { font-weight: 500; max-width: 220px; text-align: right; }
+.receipt-divider { text-align: center; color: #d1d5db; font-size: .75rem; padding: .25rem 0; letter-spacing: 2px; }
+
+.receipt-items-header {
+    display: grid; grid-template-columns: 1fr auto auto;
+    gap: .5rem;
+    padding: .35rem 1.25rem;
+    font-size: .75rem; font-weight: 700;
+    background: #f9fafb;
+    border-top: 1px dashed #e5e7eb;
+    border-bottom: 1px dashed #e5e7eb;
+}
+.receipt-item { padding: .5rem 1.25rem; border-bottom: 1px dotted #f3f4f6; }
+.receipt-item-main { display: grid; grid-template-columns: 1fr auto auto; gap: .5rem; align-items: start; }
+.receipt-item-name { font-size: .875rem; font-weight: 600; }
+.receipt-item-qty { font-size: .8rem; color: #6b7280; text-align: right; }
+.receipt-item-price { font-size: .875rem; font-weight: 700; text-align: right; }
+.receipt-item-opts { font-size: .75rem; color: #9ca3af; margin-top: .15rem; }
+.receipt-item-unit { font-size: .72rem; color: #c4c4c4; margin-top: .1rem; }
+
+.receipt-totals { padding: .5rem 1.25rem; }
+.receipt-grand-total { font-weight: 800; font-size: .95rem; padding-top: .4rem; border-top: 2px solid #111; }
+.receipt-grand-total .r-val { color: #f97316; }
+
+.receipt-footer { text-align: center; padding: 1rem; font-size: .78rem; color: #9ca3af; line-height: 1.6; border-top: 1px dashed #e5e7eb; }
+
+@@media print {
+    .no-print { display: none !important; }
+    .app-shell > nav, .app-shell > div > aside, footer { display: none !important; }
+    .main-content { padding-top: 0 !important; }
+    .page-content { margin-left: 0 !important; }
+    .receipt-wrapper { padding: 0; }
+    .receipt { box-shadow: none; border: 1px solid #e5e7eb; }
+}
+</style>
+}
