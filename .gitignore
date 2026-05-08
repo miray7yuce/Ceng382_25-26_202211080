@@ -1,0 +1,51 @@
+## .NET / ASP.NET Core
+bin/
+obj/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vs/
+
+## Publish output
+publish/
+**/Properties/PublishProfiles/
+
+## NuGet
+*.nupkg
+*.snupkg
+**/packages/
+!**/packages/build/
+project.lock.json
+project.fragment.lock.json
+artifacts/
+
+## Entity Framework migrations (keep source, ignore snapshots if desired)
+# Uncomment the next line to ignore EF snapshot diffs:
+# **/Migrations/*Snapshot.cs
+
+## User secrets
+**/secrets.json
+**/appsettings.Development.json
+
+## Logs
+logs/
+*.log
+
+## OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+## Rider / JetBrains
+.idea/
+*.sln.iml
+
+## VS Code
+.vscode/
+
+## Temp / test output
+TestResults/
+coverage/
+*.coverage
+*.coveragexml

@@ -19,97 +19,97 @@ build_property.TargetFrameworkIdentifier = .NETCoreApp
 build_property.TargetFrameworkVersion = v10.0
 build_property.RootNamespace = CateringApp
 build_property.RootNamespace = CateringApp
-build_property.ProjectDir = C:\Users\miray\Desktop\Ceng382_25-26_202211080\CateringApp\
+build_property.ProjectDir = c:\Users\miray\Desktop\Ceng382_25-26_202211080\CateringApp\
 build_property.EnableComHosting = 
 build_property.EnableGeneratedComInterfaceComImportInterop = 
 build_property.RazorLangVersion = 9.0
 build_property.SupportLocalizedComponentNames = 
 build_property.GenerateRazorMetadataSourceChecksumAttributes = 
-build_property.MSBuildProjectDirectory = C:\Users\miray\Desktop\Ceng382_25-26_202211080\CateringApp
+build_property.MSBuildProjectDirectory = c:\Users\miray\Desktop\Ceng382_25-26_202211080\CateringApp
 build_property._RazorSourceGeneratorDebug = 
 build_property.EffectiveAnalysisLevelStyle = 10.0
 build_property.EnableCodeStyleSeverity = 
 
-[C:/Users/miray/Desktop/Ceng382_25-26_202211080/CateringApp/Views/Account/AccessDenied.cshtml]
+[c:/Users/miray/Desktop/Ceng382_25-26_202211080/CateringApp/Views/Account/AccessDenied.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQWNjb3VudFxBY2Nlc3NEZW5pZWQuY3NodG1s
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/Users/miray/Desktop/Ceng382_25-26_202211080/CateringApp/Views/Account/Login.cshtml]
+[c:/Users/miray/Desktop/Ceng382_25-26_202211080/CateringApp/Views/Account/Login.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQWNjb3VudFxMb2dpbi5jc2h0bWw=
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/Users/miray/Desktop/Ceng382_25-26_202211080/CateringApp/Views/Account/Register.cshtml]
+[c:/Users/miray/Desktop/Ceng382_25-26_202211080/CateringApp/Views/Account/Register.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQWNjb3VudFxSZWdpc3Rlci5jc2h0bWw=
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/Users/miray/Desktop/Ceng382_25-26_202211080/CateringApp/Views/Admin/Index.cshtml]
+[c:/Users/miray/Desktop/Ceng382_25-26_202211080/CateringApp/Views/Admin/Index.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQWRtaW5cSW5kZXguY3NodG1s
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/Users/miray/Desktop/Ceng382_25-26_202211080/CateringApp/Views/Cart/Add.cshtml]
+[c:/Users/miray/Desktop/Ceng382_25-26_202211080/CateringApp/Views/Cart/Add.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQ2FydFxBZGQuY3NodG1s
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/Users/miray/Desktop/Ceng382_25-26_202211080/CateringApp/Views/Cart/Index.cshtml]
+[c:/Users/miray/Desktop/Ceng382_25-26_202211080/CateringApp/Views/Cart/Index.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQ2FydFxJbmRleC5jc2h0bWw=
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/Users/miray/Desktop/Ceng382_25-26_202211080/CateringApp/Views/Caterer/CreateMenuItem.cshtml]
+[c:/Users/miray/Desktop/Ceng382_25-26_202211080/CateringApp/Views/Caterer/CreateMenuItem.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQ2F0ZXJlclxDcmVhdGVNZW51SXRlbS5jc2h0bWw=
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/Users/miray/Desktop/Ceng382_25-26_202211080/CateringApp/Views/Caterer/Dashboard.cshtml]
+[c:/Users/miray/Desktop/Ceng382_25-26_202211080/CateringApp/Views/Caterer/Dashboard.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQ2F0ZXJlclxEYXNoYm9hcmQuY3NodG1s
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/Users/miray/Desktop/Ceng382_25-26_202211080/CateringApp/Views/Caterer/EditMenuItem.cshtml]
+[c:/Users/miray/Desktop/Ceng382_25-26_202211080/CateringApp/Views/Caterer/EditMenuItem.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQ2F0ZXJlclxFZGl0TWVudUl0ZW0uY3NodG1s
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/Users/miray/Desktop/Ceng382_25-26_202211080/CateringApp/Views/Caterer/Menu.cshtml]
+[c:/Users/miray/Desktop/Ceng382_25-26_202211080/CateringApp/Views/Caterer/Menu.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQ2F0ZXJlclxNZW51LmNzaHRtbA==
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/Users/miray/Desktop/Ceng382_25-26_202211080/CateringApp/Views/Caterer/Setup.cshtml]
+[c:/Users/miray/Desktop/Ceng382_25-26_202211080/CateringApp/Views/Caterer/Setup.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcQ2F0ZXJlclxTZXR1cC5jc2h0bWw=
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/Users/miray/Desktop/Ceng382_25-26_202211080/CateringApp/Views/Home/Index.cshtml]
+[c:/Users/miray/Desktop/Ceng382_25-26_202211080/CateringApp/Views/Home/Index.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcSG9tZVxJbmRleC5jc2h0bWw=
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/Users/miray/Desktop/Ceng382_25-26_202211080/CateringApp/Views/Home/Privacy.cshtml]
+[c:/Users/miray/Desktop/Ceng382_25-26_202211080/CateringApp/Views/Home/Privacy.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcSG9tZVxQcml2YWN5LmNzaHRtbA==
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/Users/miray/Desktop/Ceng382_25-26_202211080/CateringApp/Views/Payment/Agreement.cshtml]
+[c:/Users/miray/Desktop/Ceng382_25-26_202211080/CateringApp/Views/Payment/Agreement.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcUGF5bWVudFxBZ3JlZW1lbnQuY3NodG1s
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/Users/miray/Desktop/Ceng382_25-26_202211080/CateringApp/Views/Payment/Index.cshtml]
+[c:/Users/miray/Desktop/Ceng382_25-26_202211080/CateringApp/Views/Payment/Index.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcUGF5bWVudFxJbmRleC5jc2h0bWw=
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/Users/miray/Desktop/Ceng382_25-26_202211080/CateringApp/Views/Payment/Receipt.cshtml]
+[c:/Users/miray/Desktop/Ceng382_25-26_202211080/CateringApp/Views/Payment/Receipt.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcUGF5bWVudFxSZWNlaXB0LmNzaHRtbA==
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/Users/miray/Desktop/Ceng382_25-26_202211080/CateringApp/Views/Shared/Error.cshtml]
+[c:/Users/miray/Desktop/Ceng382_25-26_202211080/CateringApp/Views/Shared/Error.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcU2hhcmVkXEVycm9yLmNzaHRtbA==
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/Users/miray/Desktop/Ceng382_25-26_202211080/CateringApp/Views/Shared/_ValidationScriptsPartial.cshtml]
+[c:/Users/miray/Desktop/Ceng382_25-26_202211080/CateringApp/Views/Shared/_ValidationScriptsPartial.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcU2hhcmVkXF9WYWxpZGF0aW9uU2NyaXB0c1BhcnRpYWwuY3NodG1s
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/Users/miray/Desktop/Ceng382_25-26_202211080/CateringApp/Views/_ViewImports.cshtml]
+[c:/Users/miray/Desktop/Ceng382_25-26_202211080/CateringApp/Views/_ViewImports.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcX1ZpZXdJbXBvcnRzLmNzaHRtbA==
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/Users/miray/Desktop/Ceng382_25-26_202211080/CateringApp/Views/_ViewStart.cshtml]
+[c:/Users/miray/Desktop/Ceng382_25-26_202211080/CateringApp/Views/_ViewStart.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcX1ZpZXdTdGFydC5jc2h0bWw=
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/Users/miray/Desktop/Ceng382_25-26_202211080/CateringApp/Views/Shared/_Layout.cshtml]
+[c:/Users/miray/Desktop/Ceng382_25-26_202211080/CateringApp/Views/Shared/_Layout.cshtml]
 build_metadata.AdditionalFiles.TargetPath = Vmlld3NcU2hhcmVkXF9MYXlvdXQuY3NodG1s
 build_metadata.AdditionalFiles.CssScope = b-ed2lh77qk0

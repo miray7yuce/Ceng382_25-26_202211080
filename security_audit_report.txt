@@ -1,0 +1,988 @@
+
+SECURITY AUDIT REPORT — YUMMY-YEY CATERING APPLICATION
+
+
+OVERALL RISK RATING: HIGH
+
+
+Findings summary:
+  Critical  : 2
+  High      : 7
+  Medium    : 7
+  Low       : 5
+  Informational: 3
+
+Category                        Score    Finding Count
+-----------------------------------------------------
+Authentication & Authorization   4/10         4
+Input Validation                 7/10         2
+Session Security                 5/10         3
+API & Business Logic             5/10         3
+Configuration & Hardening        3/10         4
+Cryptography                     7/10         1
+Sensitive Data Handling          4/10         3
+Dependency Risk                  8/10         1
+-----------------------------------------------------
+OVERALL SECURITY MATURITY        4.6/10
+
+Interpretation:
+  9-10  Excellent (production-ready)
+  7-8   Good (minor hardening needed)
+  5-6   Moderate (important gaps exist)
+  3-4   Poor (critical issues, not production-safe)
+  1-2   Critical (do not deploy)
+
+
+------------------------------------------------------------------------
+[CRIT-01] HARDCODED ADMIN CREDENTIALS IN SOURCE CODE
+------------------------------------------------------------------------
+Severity      : CRITICAL
+Type          : Hardcoded Secrets / Insecure Configuration
+Affected File : CateringApp/Data/RoleSeeder.cs
+Lines         : 22–33
+
+Vulnerable Code:
+  var adminEmail = "admin@yummyyey.com";
+  adminUser = new ApplicationUser {
+      UserName = adminEmail,
+      Email    = adminEmail,
+      FullName = "Admin"
+  };
+  await userManager.CreateAsync(adminUser, "Admin123!");   // line 32
+  await userManager.AddToRoleAsync(adminUser, "Admin");
+
+Explanation:
+  The admin account is seeded on every application startup using credentials
+  embedded directly in C# source code. The password "Admin123!" meets the
+  minimum server-side policy (8 chars, 1 digit) but is trivially guessable
+  and permanently fixed. Because this file is committed to the Git repository,
+  any developer, CI/CD runner, or code-hosting service (GitHub, GitLab, etc.)
+  that can read the repository automatically has the admin password.
+
+  Additionally, the conditional guard (line 23–24) only prevents re-creation
+  if the admin user already exists; it does NOT update the password if the
+  account was already created with a different (stronger) password. This means
+  the only safe state is "the account exists" — but the initial creation always
+  uses the hardcoded credential.
+
+Exploitation Scenario:
+  1. Attacker clones or obtains read access to the repository.
+  2. Searches for "password" or "Admin123" in RoleSeeder.cs.
+  3. Navigates to /Account/Login and authenticates as admin@yummyyey.com
+     with password Admin123!.
+  4. Admin panel is now fully compromised.
+
+  Even without repo access, "Admin123!" is among the top-1000 commonly
+  tried passwords in credential-stuffing attacks.
+
+
+------------------------------------------------------------------------
+[CRIT-02] ACCOUNT LOCKOUT EXPLICITLY DISABLED — UNLIMITED BRUTE FORCE
+------------------------------------------------------------------------
+Severity      : CRITICAL
+Type          : Missing Account Lockout / Broken Authentication
+Affected File : CateringApp/Controllers/AccountController.cs
+Line          : 89–90
+
+Explanation:
+  ASP.NET Core Identity supports automatic account lockout after N failed
+  login attempts. This is explicitly disabled via `lockoutOnFailure: false`.
+  Furthermore, there is no rate limiting middleware, no CAPTCHA, and no
+  IP-based throttling anywhere in the application. An attacker can submit
+  unlimited password guesses per second, limited only by network throughput
+  and server performance.
+
+  Combined with CRIT-01 (known admin password), this means any account whose
+  password is not in a dictionary is still vulnerable to online brute force
+  if the attacker has the correct email address.
+
+Exploitation Scenario:
+  1. Attacker obtains a list of registered user emails (e.g., from a
+     social-engineering, enumeration, or data-leak source).
+  2. Uses a tool like Hydra, Burp Suite Intruder, or a custom script to
+     POST to /Account/Login with thousands of candidate passwords.
+  3. No lockout, no delay, no CAPTCHA — attempts succeed in milliseconds.
+  4. Attacker logs in as any user whose password appears in a dictionary.
+
+Remediation:
+  a. Change lockoutOnFailure to TRUE:
+       lockoutOnFailure: true
+  b. Configure lockout settings in Program.cs:
+       options.Lockout.DefaultLockoutTimeSpan  = TimeSpan.FromMinutes(15);
+       options.Lockout.MaxFailedAccessAttempts = 5;
+       options.Lockout.AllowedForNewUsers      = true;
+  c. Add rate limiting middleware (ASP.NET Core 7+ has built-in rate limiting):
+       builder.Services.AddRateLimiter(opts => opts.AddFixedWindowLimiter(
+           "login", o => { o.Window = TimeSpan.FromMinutes(1);
+                           o.PermitLimit = 10; }));
+  d. Consider adding CAPTCHA (Google reCAPTCHA v3 or hCaptcha) to the
+     login and registration forms.
+
+
+
+------------------------------------------------------------------------
+[HIGH-01] AUTO-APPROVAL OF ALL CATERER ACCOUNTS
+------------------------------------------------------------------------
+Severity      : HIGH
+Type          : Broken Business Logic / Authorization Bypass
+Affected File : CateringApp/Controllers/CatererController.cs
+Line          : 65
+
+Vulnerable Code:
+  var caterer = new Caterer {
+      UserId       = user!.Id,
+      BusinessName = model.BusinessName,
+      ...
+      IsApproved   = true  // Auto-approve for this lab stage
+  };
+
+Explanation:
+  The `Caterer` entity has an `IsApproved` boolean field (default: false in
+  the model definition at Caterer.cs:14). However, the Setup action
+  unconditionally forces IsApproved = true for every new caterer profile.
+  The admin panel (AdminController.cs) is a stub with no approval workflow.
+
+  This means any newly registered user who selects the "Caterer" role can
+  immediately begin listing menu items visible to all users without any
+  admin review. An attacker could register multiple fake caterer accounts,
+  post misleading or fraudulent listings, and collect orders.
+
+Exploitation Scenario:
+  1. Attacker registers as a Caterer: POST /Account/Register (role=Caterer).
+  2. Navigates to /Caterer/Setup, submits any business name.
+  3. IsApproved is set to true automatically — account is active immediately.
+  4. Attacker lists fake menu items at manipulated prices.
+  5. Users see and order from the fraudulent caterer.
+
+
+
+
+------------------------------------------------------------------------
+[HIGH-02] WEAK PASSWORD POLICY — NO UPPERCASE REQUIREMENT
+------------------------------------------------------------------------
+Severity      : HIGH
+Type          : Weak Authentication
+Affected File : CateringApp/Program.cs
+Lines         : 14–18
+
+Vulnerable Code:
+  options.Password.RequireDigit    = true;
+  options.Password.RequiredLength  = 8;
+  options.Password.RequireUppercase = false;   // <-- disabled
+  options.SignIn.RequireConfirmedAccount = false;
+
+Explanation:
+  The minimum password length of 8 characters with only a digit requirement
+  and no uppercase/special character requirement produces a very small password
+  search space. RequireNonAlphanumeric is not set (ASP.NET Core Identity
+  defaults it to true), but RequireUppercase is explicitly disabled.
+
+  Additionally, email confirmation is disabled (RequireConfirmedAccount = false),
+  meaning accounts are immediately active after registration with no email
+  ownership verification. An attacker can register with any email address —
+  including impersonation of others.
+
+Remediation:
+  a. Enforce a strong password policy:
+       options.Password.RequireDigit           = true;
+       options.Password.RequiredLength         = 12;
+       options.Password.RequireUppercase       = true;
+       options.Password.RequireLowercase       = true;
+       options.Password.RequireNonAlphanumeric = true;
+       options.Password.RequiredUniqueChars    = 4;
+  b. Enable email confirmation:
+       options.SignIn.RequireConfirmedAccount = true;
+  c. Implement actual email delivery (see EmailService findings).
+  d. Consider rejecting passwords that appear in common password lists
+     (using a custom IPasswordValidator<TUser>).
+
+
+------------------------------------------------------------------------
+[HIGH-03] NO RATE LIMITING ON ANY ENDPOINT
+------------------------------------------------------------------------
+Severity      : HIGH
+Type          : Missing Rate Limiting / Denial of Service Risk
+Affected Files: CateringApp/Program.cs, all controllers
+
+Explanation:
+  No rate limiting is configured anywhere in the application. Critical
+  endpoints that are unprotected:
+    - POST /Account/Login       (brute-force attacks, see CRIT-02)
+    - POST /Account/Register    (account creation spam, bot registration)
+    - POST /Payment/Process     (payment spam, order flooding)
+    - POST /Cart/Add            (cart spam)
+    - GET  /Home/Index          (DB query on every unauthenticated request)
+
+  Without rate limiting, a single attacker or botnet can:
+    - Create thousands of accounts per minute
+    - Submit hundreds of fake orders
+    - Generate excessive database load, causing denial of service
+
+Remediation:
+  Add ASP.NET Core 7+ built-in rate limiting in Program.cs:
+    builder.Services.AddRateLimiter(options => {
+        options.AddFixedWindowLimiter("auth", o => {
+            o.PermitLimit = 10;
+            o.Window = TimeSpan.FromMinutes(1);
+            o.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
+            o.QueueLimit = 2;
+        });
+        options.AddFixedWindowLimiter("payment", o => {
+            o.PermitLimit = 5;
+            o.Window = TimeSpan.FromMinutes(10);
+        });
+        options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    });
+
+  Then decorate endpoints:
+    [EnableRateLimiting("auth")]
+    public async Task<IActionResult> Login(...) { ... }
+
+    [EnableRateLimiting("payment")]
+    public async Task<IActionResult> Process(...) { ... }
+
+
+------------------------------------------------------------------------
+[HIGH-04] MISSING SECURITY RESPONSE HEADERS
+------------------------------------------------------------------------
+Severity      : HIGH
+Type          : Insecure Configuration / Client-Side Exposure
+Affected File : CateringApp/Program.cs
+
+Explanation:
+  The following security headers are absent from all HTTP responses:
+
+  1. Content-Security-Policy (CSP) — No CSP header means the browser
+     will execute any script loaded from any origin. If an attacker
+     achieves XSS (e.g., via a future code change that introduces
+     Html.Raw()), there is no browser-level mitigation.
+
+  2. X-Frame-Options — Without this header, the application can be
+     embedded in an <iframe> on an attacker-controlled site, enabling
+     clickjacking attacks against authenticated users.
+
+  3. X-Content-Type-Options — Without "nosniff", browsers may MIME-sniff
+     responses, potentially executing non-JavaScript files as scripts.
+
+  4. Referrer-Policy — Without this header, the full URL (including any
+     path or query parameters) may be sent in the Referer header to
+     external resources (fonts.googleapis.com is already loaded).
+
+  5. Permissions-Policy — No restrictions on browser features (camera,
+     geolocation, microphone, etc.).
+
+  Additionally, `"AllowedHosts": "*"` in appsettings.json allows any
+  Host header value, which can facilitate Host Header Injection attacks.
+
+Remediation:
+  Add security headers middleware in Program.cs (before app.UseRouting()):
+    app.Use(async (context, next) => {
+        context.Response.Headers.Append("X-Frame-Options", "DENY");
+        context.Response.Headers.Append("X-Content-Type-Options", "nosniff");
+        context.Response.Headers.Append("Referrer-Policy", "strict-origin-when-cross-origin");
+        context.Response.Headers.Append("Content-Security-Policy",
+            "default-src 'self'; " +
+            "script-src 'self' 'nonce-{NONCE}'; " +
+            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
+            "font-src https://fonts.gstatic.com; " +
+            "img-src 'self' data:;");
+        context.Response.Headers.Append("Permissions-Policy",
+            "geolocation=(), camera=(), microphone=()");
+        await next();
+    });
+
+  Fix AllowedHosts to restrict to your domain:
+    "AllowedHosts": "yourdomain.com;www.yourdomain.com"
+
+  Consider using the NuGet package NWebsec.AspNetCore.Middleware for
+  structured header management.
+
+
+------------------------------------------------------------------------
+[HIGH-05] SESSION COOKIE MISSING SECURE FLAG
+------------------------------------------------------------------------
+Severity      : HIGH
+Type          : Insecure Cookie Configuration / Session Hijacking Risk
+Affected File : CateringApp/Program.cs
+Lines         : 29–34
+
+Vulnerable Code:
+  builder.Services.AddSession(options => {
+      options.IdleTimeout = TimeSpan.FromMinutes(60);
+      options.Cookie.HttpOnly = true;     // <-- set
+      options.Cookie.IsEssential = true;  // <-- set
+      // options.Cookie.SecurePolicy NOT SET
+      // options.Cookie.SameSite NOT SET
+  });
+
+Explanation:
+  The session cookie has HttpOnly enabled (preventing JavaScript access),
+  which is correct. However:
+
+  a. The Secure flag is not set — the session cookie may be transmitted
+     over plaintext HTTP connections if the server accepts HTTP. While
+     app.UseHttpsRedirection() is configured, HTTPS redirect happens at
+     the application layer; the cookie could still be sent during the
+     initial HTTP request before redirection.
+
+  b. SameSite policy is not configured. Without SameSite=Strict or
+     SameSite=Lax, the session cookie is sent in cross-site requests,
+     increasing CSRF risk (though anti-forgery tokens are also used).
+
+  c. The auth cookie (configured via ConfigureApplicationCookie at lines
+     22–26) also lacks explicit Secure and SameSite settings.
+
+  d. Session idle timeout is 60 minutes, which is long for a financial
+     application. A user who walks away from a shared computer remains
+     vulnerable for a full hour.
+
+Remediation:
+  builder.Services.AddSession(options => {
+      options.IdleTimeout = TimeSpan.FromMinutes(20);
+      options.Cookie.HttpOnly = true;
+      options.Cookie.IsEssential = true;
+      options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+      options.Cookie.SameSite = SameSiteMode.Strict;
+  });
+
+  builder.Services.ConfigureApplicationCookie(options => {
+      options.LoginPath = "/Account/Login";
+      options.AccessDeniedPath = "/Account/AccessDenied";
+      options.Cookie.HttpOnly = true;
+      options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+      options.Cookie.SameSite = SameSiteMode.Strict;
+      options.SlidingExpiration = true;
+      options.ExpireTimeSpan = TimeSpan.FromMinutes(30);
+  });
+
+
+------------------------------------------------------------------------
+[HIGH-06] SENSITIVE DATA LOGGED IN PLAINTEXT
+------------------------------------------------------------------------
+Severity      : HIGH
+Type          : Sensitive Data Exposure / Privacy Violation
+Affected Files:
+  CateringApp/Services/EmailService.cs  (lines 28–30)
+  CateringApp/Services/LogService.cs    (lines 17–29)
+  CateringApp/Controllers/PaymentController.cs (lines 108–111)
+
+Vulnerable Code (EmailService.cs:28-30):
+  _logger.LogInformation(
+      "[EMAIL SİMÜLASYONU] To: {Email} | Subject: {Subject} | Body: {Body}",
+      toEmail, subject, body);
+
+Vulnerable Code (PaymentController.cs:108-111):
+  await _logService.LogAsync(
+      "OrderCreated",
+      $"OrderId: {order.Id} | UserId: {user.Id} | Total: ₺{order.TotalAmount:N2} | Card: {maskedCard}",
+      user.Id);
+
+Explanation:
+  The email simulation logs the FULL email body — including customer name,
+  email address, order ID, total amount, and caterer name — to both the
+  application logger (which may write to disk, cloud logging, SIEM, etc.)
+  and the database Logs table.
+
+  The audit log for each order stores the masked card number alongside
+  the user ID. While the card number is masked to last-4 digits, the
+  combination of userId + order amount + masked card constitutes PII
+  that should be handled with greater care.
+
+  Depending on jurisdiction, logging customer emails and names without
+  explicit disclosure constitutes a GDPR/KVKK violation (Turkey's
+  Personal Data Protection Law).
+
+Remediation:
+  a. In EmailService, log only non-PII audit fields:
+       _logger.LogInformation(
+           "Email simulated: OrderId={OrderId}, Status=Sent", orderId);
+  b. In PaymentController, remove masked card from log:
+       $"OrderId: {order.Id} | UserId: {user.Id} | Total: ₺{order.TotalAmount:N2}"
+  c. Apply log data retention policies — purge PII from logs after 30 days.
+  d. If logging PII is required for debugging, encrypt the log records
+     and restrict access to authorized personnel only.
+  e. Implement a proper email service (SMTP/SendGrid/Mailgun) instead of
+     logging email content.
+
+
+------------------------------------------------------------------------
+[HIGH-07] NO EMAIL VERIFICATION — ACCOUNT IMPERSONATION POSSIBLE
+------------------------------------------------------------------------
+Severity      : HIGH
+Type          : Broken Authentication / Identity Integrity
+Affected File : CateringApp/Program.cs (line 17) and EmailService.cs
+
+Vulnerable Code:
+  options.SignIn.RequireConfirmedAccount = false;
+
+Explanation:
+  Email confirmation is disabled. Any attacker can register an account
+  using any email address — including one belonging to another person —
+  without needing access to that inbox. The EmailService is a simulation
+  that logs to the console/DB instead of sending actual emails.
+
+  Consequences:
+  - An attacker can register as "admin@competitor.com" and place orders
+    that appear to originate from that email address.
+  - Receipts and logs will contain the impersonated email.
+  - No way to distinguish legitimate account owners from imposters.
+
+Remediation:
+  a. Implement a real SMTP email service (SendGrid, Mailgun, AWS SES, etc.):
+       public class SmtpEmailService : IEmailSender {
+           // Use SmtpClient or MailKit
+       }
+  b. Enable email confirmation:
+       options.SignIn.RequireConfirmedAccount = true;
+  c. Register the email service:
+       builder.Services.AddTransient<IEmailSender, SmtpEmailService>();
+  d. Store SMTP credentials in environment variables or secrets manager,
+     never in appsettings.json.
+
+
+
+------------------------------------------------------------------------
+[MED-01] ORDER TOTAL NOT RE-VALIDATED AGAINST DATABASE AT CHECKOUT
+------------------------------------------------------------------------
+Severity      : MEDIUM
+Type          : Business Logic Flaw / Price Manipulation
+Affected File : CateringApp/Controllers/PaymentController.cs
+Lines         : 74–103
+
+Explanation:
+  When a payment is processed, the order total and per-item unit prices
+  are taken directly from the session cart without re-querying the database:
+
+    var catererId    = cart.Items[0].CatererId;       // from session
+    order.TotalAmount = cart.TotalAmount;              // from session
+    ...
+    UnitPrice = cartItem.UnitPrice,                   // from session cart
+
+  The cart is populated server-side when items are added (from DB), so
+  direct client tampering of prices is not possible with default server-
+  side session storage. However:
+
+  1. If prices are updated by the caterer AFTER items are added to cart,
+     the stale session prices are used at checkout. Customers could pay
+     old (lower) prices for items the caterer has since raised.
+
+  2. If session storage is ever replaced with a client-side implementation
+     (e.g., cookie-based sessions without data protection), prices would
+     be directly tamperable.
+
+Exploitation Scenario:
+  Caterer raises menu item price from ₺50 to ₺100. Customer who already
+  added the item at ₺50 completes checkout — order is stored at ₺50, and
+  the caterer receives less than the current price.
+
+Remediation:
+  Re-validate prices against the database at checkout time:
+    foreach (var cartItem in cart.Items) {
+        var dbItem = await _db.MenuItems.FindAsync(cartItem.MenuItemId);
+        if (dbItem == null || !dbItem.IsAvailable)
+            return BadRequest("Item no longer available.");
+        var dbUnitPrice = dbItem.BasePrice + cartItem.SelectedOptions
+            .Sum(o => /* re-fetch option price from DB */);
+        // Use dbUnitPrice, not cartItem.UnitPrice
+    }
+
+
+------------------------------------------------------------------------
+[MED-02] RATING MODEL LACKS SCORE RANGE VALIDATION
+------------------------------------------------------------------------
+Severity      : MEDIUM
+Type          : Missing Input Validation
+Affected File : CateringApp/Models/Entities/Rating.cs
+Line          : 13
+
+Vulnerable Code:
+  public int Score { get; set; }   // no [Range] attribute
+
+Explanation:
+  The Rating entity has an integer Score field with no range constraint.
+  No view model wrapping with validation exists either (rating creation
+  functionality appears planned but not yet implemented). When rating
+  creation is added, arbitrary integer values (negative, zero, millions)
+  could be stored in the database, corrupting statistics and averages.
+
+Remediation:
+  Add a range constraint on the model:
+    [Range(1, 5, ErrorMessage = "Score must be between 1 and 5.")]
+    public int Score { get; set; }
+
+  Also add the constraint at the database level via EF Core fluent API:
+    builder.Entity<Rating>()
+        .Property(x => x.Score)
+        .HasDefaultValue(1);
+    // Plus a CHECK constraint via migration
+
+
+------------------------------------------------------------------------
+[MED-03] DELIVERY ADDRESS HAS NO MAXIMUM LENGTH
+------------------------------------------------------------------------
+Severity      : MEDIUM
+Type          : Missing Input Validation / Potential DoS via Large Input
+Affected File : CateringApp/Models/ViewModels/PaymentViewModels.cs
+Lines         : 27–30
+
+Vulnerable Code:
+  [Required(ErrorMessage = "Teslimat adresi zorunludur.")]
+  [MinLength(10, ErrorMessage = "Lütfen tam adresi girin.")]
+  // No [MaxLength] attribute
+  public string DeliveryAddress { get; set; } = string.Empty;
+
+Explanation:
+  The DeliveryAddress field has a minimum length of 10 but no maximum.
+  An attacker can submit a DeliveryAddress containing megabytes of data,
+  which will be:
+  a. Stored verbatim in the Orders.DeliveryAddress column (NVARCHAR(MAX)
+     in SQL Server by default, or unlimited text).
+  b. Rendered on the Receipt and Agreement views.
+  c. Included in audit log entries.
+
+  This is a vector for storage-based denial of service and, in extreme
+  cases, could exhaust disk space in the database.
+
+Remediation:
+  a. Add MaxLength attribute:
+       [MaxLength(500, ErrorMessage = "Adres en fazla 500 karakter olabilir.")]
+  b. Add MaxLength constraint in EF Core model configuration to enforce
+     a database-level constraint (e.g., NVARCHAR(500)).
+  c. Add the same constraint to the textarea in the view (already has
+     rows="3" but no maxlength attribute).
+
+
+------------------------------------------------------------------------
+[MED-04] SILENT EXCEPTION SWALLOWING IN JSON DESERIALIZATION
+------------------------------------------------------------------------
+Severity      : MEDIUM
+Type          : Error Handling / Data Integrity
+Affected File : CateringApp/Controllers/PaymentController.cs
+Lines         : 197–207
+
+Vulnerable Code:
+  try {
+      var opts = JsonSerializer.Deserialize<List<JsonElement>>(oi.SelectedOptions);
+      optLabels = opts?.Select(e => {
+          var name  = e.GetProperty("OptionName").GetString() ?? "";
+          var price = e.GetProperty("PriceModifier").GetDecimal();
+          return price != 0 ? $"{name} (+₺{price:N2})" : name;
+      }).ToList() ?? new();
+  }
+  catch { }    // <-- silently swallows ALL exceptions
+
+Explanation:
+  The bare `catch { }` block silently discards ALL exceptions, including:
+  - JsonException (malformed JSON in SelectedOptions)
+  - KeyNotFoundException (missing "OptionName" or "PriceModifier" property)
+  - InvalidOperationException (wrong JSON value type)
+  - NullReferenceException
+
+  If the SelectedOptions column in the database is ever corrupted or
+  populated with unexpected data (e.g., via a future direct DB manipulation
+  or a bug in serialization), the exception is hidden, optLabels remains
+  empty, and the receipt renders incomplete order data silently.
+
+  This makes debugging extremely difficult and masks data integrity issues.
+
+Remediation:
+  a. Catch only specific expected exceptions and log them:
+       catch (JsonException ex) {
+           _logger.LogWarning(ex,
+               "Failed to deserialize SelectedOptions for OrderItem {Id}", oi.Id);
+       }
+  b. Define a typed DTO for SelectedOptions instead of JsonElement:
+       public record SelectedOptionDto(
+           int OptionId, string OptionName, decimal PriceModifier);
+       var opts = JsonSerializer.Deserialize<List<SelectedOptionDto>>(
+           oi.SelectedOptions);
+
+
+------------------------------------------------------------------------
+[MED-05] INFORMATION DISCLOSURE VIA ERROR VIEW
+------------------------------------------------------------------------
+Severity      : MEDIUM
+Type          : Information Disclosure
+Affected File : CateringApp/Views/Shared/Error.cshtml
+Lines         : 9–13
+
+Vulnerable Code:
+  @if (Model.ShowRequestId) {
+      <p><strong>Request ID:</strong> <code>@Model.RequestId</code></p>
+  }
+
+Explanation:
+  The error page exposes the ASP.NET Core Request ID (Activity.Current?.Id
+  or HttpContext.TraceIdentifier). In production environments using
+  distributed tracing, this ID may correlate with internal trace data
+  accessible only to operators. While not directly exploitable, it
+  constitutes information disclosure that an attacker can use to:
+  - Confirm that specific requests were processed (timing oracle).
+  - Correlate with other information to understand internal behavior.
+
+  More critically, the error page text explicitly mentions "Development
+  Mode" and instructs users how to enable it — this is standard ASP.NET
+  scaffolding text that should be replaced with a production-friendly
+  generic error page.
+
+Remediation:
+  a. Suppress the RequestId in production:
+       // In ErrorViewModel.cs:
+       public bool ShowRequestId => !string.IsNullOrEmpty(RequestId)
+           && Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") == "Development";
+  b. Replace the development-guidance text with a generic user-friendly
+     error message for production builds.
+  c. Ensure ASPNETCORE_ENVIRONMENT is never set to "Development" on
+     production servers.
+
+
+------------------------------------------------------------------------
+[MED-06] CATERER LOGOURL FIELD UNVALIDATED AND POTENTIALLY REFLECTED
+------------------------------------------------------------------------
+Severity      : MEDIUM
+Type          : Potential SSRF / Unvalidated Redirect / Stored XSS Vector
+Affected File : CateringApp/Models/Entities/Caterer.cs
+Line          : 9
+
+Vulnerable Code:
+  public string? LogoUrl { get; set; }
+
+Explanation:
+  The Caterer entity has a LogoUrl field that is currently not exposed in
+  the CatererSetupViewModel or any view, but it IS present in the database
+  schema. If a future developer adds logo upload or URL input to the setup
+  form and renders it as:
+
+    <img src="@Model.LogoUrl" />
+
+  Without validation, this creates:
+  a. Stored XSS if rendered as: <img onerror="..." src="..." />
+  b. SSRF if the server-side code ever fetches the URL to validate or
+     resize the image.
+
+  While this is not currently exploitable, it is a latent vulnerability
+  waiting to be triggered by a feature addition.
+
+Remediation:
+  a. If LogoUrl is intended for external URLs, validate that it uses
+     HTTPS and points to an allowed image domain.
+  b. If local file uploads are intended, implement server-side file type
+     validation (magic bytes + extension allowlist) and store files
+     outside the web root.
+  c. Always use the CSP img-src directive to restrict image source origins.
+  d. Remove LogoUrl from the database schema if the feature is not planned.
+
+
+------------------------------------------------------------------------
+[MED-07] MISSING SERVER-SIDE VALIDATION FOR CUSTOMIZATION OPTION IDs
+------------------------------------------------------------------------
+Severity      : MEDIUM
+Type          : Business Logic Bypass / Broken Object Level Authorization
+Affected File : CateringApp/Controllers/CartController.cs
+Lines         : 93–102
+
+Vulnerable Code:
+  var allOptions = item.CustomizationGroups.SelectMany(g => g.Options).ToList();
+  var selectedOptions = allOptions
+      .Where(o => selectedOptionIds.Contains(o.Id))
+      .Select(...)
+      .ToList();
+
+Explanation:
+  When a user POSTs selected option IDs to /Cart/Add, the server filters
+  the provided IDs against options belonging to the specific menu item.
+  This is correctly scoped — only options for the given MenuItem are
+  considered. However:
+
+  1. If a user provides option IDs from a DIFFERENT menu item's
+     customization groups (by crafting a POST request), they are simply
+     ignored (not an error). This is correct behavior but the lack of
+     explicit rejection means invalid input is silently dropped.
+
+  2. For required customization groups (IsRequired = true), there is NO
+     server-side enforcement that a required option was selected. The
+     `required` attribute is only present client-side on the radio input
+     (Cart/Add.cshtml line 71). An attacker bypassing the browser can
+     submit the form without selecting a required option.
+
+Remediation:
+  Add server-side required-group validation in CartController.Add:
+    foreach (var group in item.CustomizationGroups.Where(g => g.IsRequired)) {
+        bool hasSelection = selectedOptions
+            .Any(o => o.GroupName == group.GroupName);
+        if (!hasSelection) {
+            TempData["CartError"] = $"'{group.GroupName}' seçeneği zorunludur.";
+            return RedirectToAction(nameof(Add), new { id = menuItemId });
+        }
+    }
+
+
+------------------------------------------------------------------------
+[LOW-01] ADMIN SIDEBAR LINKS TO NON-EXISTENT CONTROLLER ACTIONS
+------------------------------------------------------------------------
+Severity      : LOW
+Type          : Information Disclosure / Dead Code
+Affected File : CateringApp/Views/Shared/_Layout.cshtml
+Lines         : 105–116
+
+Explanation:
+  The sidebar for Admin users contains links to:
+    /Admin/Users, /Admin/Caterers, /Admin/Orders, /Admin/Logs
+  None of these actions exist in AdminController.cs. Clicking them
+  returns HTTP 404, which reveals that these features were planned
+  but not implemented. This is information disclosure about application
+  structure and planned capabilities.
+
+Remediation:
+  Either implement the admin actions or remove the sidebar links.
+  Do not expose planned-but-incomplete features in the UI.
+
+
+------------------------------------------------------------------------
+[LOW-02] QUANTITY PARAMETER NOT BOUNDED SERVER-SIDE
+------------------------------------------------------------------------
+Severity      : LOW
+Type          : Input Validation
+Affected File : CateringApp/Controllers/CartController.cs
+Line          : 69–71
+
+Vulnerable Code:
+  public async Task<IActionResult> Add(int menuItemId, int quantity,
+                                        int[]? selectedOptionIds)
+  {
+      if (quantity < 1) quantity = 1;   // lower bound enforced
+      // No upper bound check
+  }
+
+Explanation:
+  The quantity parameter has a lower bound of 1 enforced server-side,
+  but no upper bound. The HTML input has max="99" but this is a client-
+  side constraint only. An attacker can POST quantity=999999, which would
+  be stored in the session cart and then recorded in the OrderItems table.
+  While this doesn't directly cause monetary damage in the simulation,
+  it could create nonsensical order records and inflate statistics.
+
+Remediation:
+  Add an upper bound:
+    if (quantity < 1) quantity = 1;
+    if (quantity > 99) quantity = 99;
+
+
+------------------------------------------------------------------------
+[LOW-03] HSTS ONLY CONFIGURED IN NON-DEVELOPMENT — EASY TO MISS IN PROD
+------------------------------------------------------------------------
+Severity      : LOW
+Type          : Transport Security
+Affected File : CateringApp/Program.cs
+Lines         : 50–54
+
+Vulnerable Code:
+  if (!app.Environment.IsDevelopment()) {
+      app.UseExceptionHandler("/Home/Error");
+      app.UseHsts();
+  }
+
+Explanation:
+  HSTS is correctly only applied in non-development environments (which
+  is the ASP.NET default pattern). However, HSTS max-age defaults to 30
+  days in ASP.NET Core. For a production application, this should be set
+  to at least 1 year (31536000 seconds) and ideally include preload
+  and includeSubDomains.
+
+  Additionally, no explicit HSTS configuration is set, meaning the
+  default 30-day max-age applies.
+
+Remediation:
+  builder.Services.AddHsts(options => {
+      options.MaxAge = TimeSpan.FromDays(365);
+      options.IncludeSubDomains = true;
+      options.Preload = true;
+  });
+
+
+------------------------------------------------------------------------
+[LOW-04] JQUERY VERSION IN STATIC FILES IS UNKNOWN / POTENTIALLY OUTDATED
+------------------------------------------------------------------------
+Severity      : LOW
+Type          : Dependency Risk
+Affected File : wwwroot/lib/jquery/dist/jquery.min.js (referenced in _Layout.cshtml:179)
+
+Explanation:
+  The _Layout.cshtml references a local jQuery file:
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+
+  The exact jQuery version could not be determined from the files analyzed,
+  but locally bundled front-end libraries are frequently forgotten and left
+  outdated. jQuery versions before 3.5.0 contain multiple XSS
+  vulnerabilities (CVE-2019-11358, CVE-2020-11022, CVE-2020-11023).
+
+Remediation:
+  a. Verify the jQuery version: open jquery.min.js and check the version
+     comment at the top.
+  b. Upgrade to jQuery 3.7.x or later.
+  c. Consider using a Subresource Integrity (SRI) hash when loading from CDN.
+  d. Regularly audit front-end dependencies using tools like npm audit or
+     OWASP Dependency Check.
+
+
+------------------------------------------------------------------------
+[LOW-05] NO ANTI-AUTOMATION ON REGISTRATION FORM
+------------------------------------------------------------------------
+Severity      : LOW
+Type          : Missing Bot Protection
+Affected File : CateringApp/Views/Account/Register.cshtml (and AccountController.cs)
+
+Explanation:
+  The registration form has no CAPTCHA or proof-of-work mechanism. While
+  the CSRF token prevents cross-site form submission, it does not prevent
+  automated bot registration. An attacker can automate account creation
+  at high speed, creating:
+  - Fake user accounts for social engineering
+  - Fake caterer accounts (immediately auto-approved, HIGH-01)
+  - Database pollution
+
+Remediation:
+  Integrate a CAPTCHA provider on the registration form:
+    a. Google reCAPTCHA v3 (invisible, user-friendly)
+    b. hCaptcha (privacy-focused alternative)
+    c. Cloudflare Turnstile (no-JS-dependency option)
+
+
+SENSITIVE DATA EXPOSURE FINDINGS
+
+[SDE-01] CUSTOMER EMAIL IN APPLICATION LOGS
+  File : CateringApp/Services/EmailService.cs:28-30
+  Data : Customer email address, customer full name, order ID, caterer name,
+         total amount — all stored in ILogger output AND in the Logs database
+         table (EmailService.cs:32-38).
+  Risk : Log aggregation systems (Azure Monitor, Splunk, ELK) that receive
+         these logs may retain PII beyond legally required periods. Access
+         control on logs may be weaker than on the database itself.
+
+[SDE-02] USER ID AND ORDER AMOUNT IN AUDIT LOG
+  File : CateringApp/Controllers/PaymentController.cs:108-111
+  Data : OrderId, UserId (GUID), TotalAmount, masked card number.
+  Risk : Although the card number is masked (last 4 digits), the combination
+         of fields constitutes a transaction fingerprint that can be used for
+         profiling.
+
+[SDE-03] ORDER DETAILS ACCESSIBLE VIA RECEIPT ENDPOINT WITHOUT EXPIRY
+  File : CateringApp/Controllers/PaymentController.cs:159-221 (Receipt action)
+  Detail: The Receipt view falls back to re-querying the database if TempData
+         is empty. The only check is `o.UserId == user!.Id`, which correctly
+         restricts access to the order owner. However, there is no time limit
+         on how long after order creation a receipt can be accessed. An
+         attacker who gains access to another user's session can view all past
+         receipts indefinitely.
+  Risk  : Session hijacking (see HIGH-05) exposes all historical receipts.
+
+[SDE-04] CATERER ROLE SELF-REGISTRATION WITHOUT VERIFICATION
+  File : CateringApp/Controllers/AccountController.cs:40-44
+  Detail: Any user can self-select the "Caterer" role during registration.
+         The only server-side check is that the role must be "User" or
+         "Caterer" — Admin is blocked. No business verification (license,
+         food safety certification, etc.) is enforced.
+
+
+DEPENDENCY & PACKAGE RISKS
+
+NuGet Packages (from CateringApp.csproj):
+  Package                                              Version     Risk
+  -----------------------------------------------------------------------
+  Microsoft.AspNetCore.Identity.EntityFrameworkCore    10.0.5      LOW
+  Microsoft.EntityFrameworkCore                        10.0.5      LOW
+  Microsoft.EntityFrameworkCore.SqlServer              10.0.5      LOW
+  Microsoft.EntityFrameworkCore.Tools                  10.0.5      LOW
+
+  All NuGet packages are at version 10.0.5, which corresponds to the latest
+  .NET 10 release train. No known CVEs affect these specific versions at the
+  time of this audit (2026-05-09). Risk is LOW for NuGet dependencies.
+
+Front-End Libraries:
+  Library    Source          Version    Risk
+  ------------------------------------------
+  jQuery     ~/lib/jquery/   UNKNOWN    MEDIUM (if < 3.5.0: HIGH)
+  Google Fonts (external CDN) N/A       LOW (privacy concern — external request)
+
+Observations:
+  - No package-lock.json or npm packages detected; the project does not use
+    a Node.js build pipeline. The jQuery library was likely added via the
+    libman (Library Manager) tooling in Visual Studio.
+  - No Dockerfile, docker-compose.yml, or CI/CD pipeline files exist.
+    This means there is no automated dependency scanning or SAST in the build.
+
+Recommendation:
+  a. Verify the jQuery version immediately.
+  b. Add a CI/CD pipeline (GitHub Actions, Azure DevOps) with OWASP
+     Dependency Check or Snyk scanning on every push.
+  c. Pin NuGet package versions and enable Dependabot or Renovate for
+     automated security update PRs.
+
+
+ATTACK SCENARIOS
+
+SCENARIO A: Full Admin Account Takeover (30 seconds, zero technical skill)
+  Prerequisites: Read access to source code repository.
+  Steps:
+    1. Read CateringApp/Data/RoleSeeder.cs.
+    2. Note adminEmail = "admin@yummyyey.com", password = "Admin123!".
+    3. Navigate to https://[target]/Account/Login.
+    4. Enter the credentials. Login succeeds immediately.
+    5. Full admin access obtained.
+  Impact: Complete system compromise, access to all orders, user data, logs.
+
+SCENARIO B: Credential Brute Force on User Accounts (minutes to hours)
+  Prerequisites: Knowledge of at least one registered user's email address
+                 (obtainable via targeted phishing, or enumeration if the
+                 application leaks email existence through error messages).
+  Steps:
+    1. Prepare a wordlist (rockyou.txt or targeted list).
+    2. Write a script to POST to /Account/Login with CSRF token.
+       (CSRF token can be fetched via GET /Account/Login before each attempt.)
+    3. No lockout (lockoutOnFailure: false) — iterate at full speed.
+    4. Successful login detected when response redirects to /Home/Index
+       instead of re-rendering the login page.
+  Impact: Account takeover, access to order history, personal data.
+  Time estimate: With 10 Mb/s connection, ~1000 attempts/minute.
+                 Weak 8-char digit+lowercase password cracked in <1 hour.
+
+SCENARIO C: Fraudulent Caterer Mass Registration
+  Prerequisites: None (registration is public and auto-approves caterers).
+  Steps:
+    1. Register a new account with role "Caterer".
+    2. Complete setup at /Caterer/Setup with any business name.
+    3. IsApproved is automatically set to true.
+    4. Create menu items at arbitrary prices.
+    5. Items immediately appear on the home page for all users.
+    6. Repeat with dozens of bot accounts (no CAPTCHA, no rate limiting).
+  Impact: Platform pollution with fake listings, potential phishing of users
+          who believe they are ordering real food, reputational damage.
+
+SCENARIO D: Price Staleness Attack (Business Logic)
+  Prerequisites: A registered user account and a caterer account.
+  Steps:
+    1. User adds MenuItem X (priced at ₺50) to cart.
+    2. Caterer raises the price to ₺200 (EditMenuItem action).
+    3. User completes checkout — order is recorded at ₺50 (cart price).
+    4. Caterer receives payment at old price.
+  Impact: Financial loss to the caterer equal to the price difference per unit.
+
+SCENARIO E: Session Hijacking on HTTP (if deployed without forced HTTPS)
+  Prerequisites: Network-level access (same WiFi, corporate proxy).
+  Steps:
+    1. Intercept HTTP traffic with Wireshark or a MITM proxy.
+    2. Capture the session cookie (no Secure flag means it travels over HTTP).
+    3. Inject the cookie into attacker's browser.
+    4. Access the victim's session, view order history, place orders.
+  Impact: Full account takeover of the session owner.
+
+SCENARIO F: Targeted SQL Injection via SelectedOptions JSON Column
+  Note: EF Core parameterized queries prevent direct SQL injection on
+  all queried fields. However, the SelectedOptions column stores raw JSON
+  strings. While this data is not used in raw SQL queries (it is only
+  deserialized in C# code), if a future developer adds a LINQ query that
+  uses SelectedOptions in a Contains() or StartsWith() that EF Core cannot
+  parameterize correctly, this column becomes a vector. Currently LOW risk,
+  but warrants monitoring.
+
+
