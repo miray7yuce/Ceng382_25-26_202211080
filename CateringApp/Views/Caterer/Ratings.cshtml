@@ -1,0 +1,163 @@
+@model CateringApp.Models.Entities.Caterer
+@using CateringApp.Models.Entities
+@{
+    ViewData["Title"] = "My Reviews";
+    var catererRatings = Model.Ratings.Where(r => r.MenuItemId == null).OrderByDescending(r => r.CreatedAt).ToList();
+    var avgRating = catererRatings.Any() ? catererRatings.Average(r => r.Score) : 0;
+}
+
+<div class="page-header" style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:12px; margin-bottom:24px;">
+    <div>
+        <p style="font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.18em; text-transform:uppercase; color:var(--amber); margin:0 0 4px;">Reviews</p>
+        <h2 class="page-title" style="font-family:'Playfair Display',serif; margin:0;">Customer Reviews</h2>
+        <p class="page-subtitle" style="margin:4px 0 0;">@Model.BusinessName · @catererRatings.Count review@(catererRatings.Count != 1 ? "s" : "")</p>
+    </div>
+    @if (catererRatings.Any())
+    {
+        <div style="text-align:right;">
+            <div style="font-family:'Playfair Display',serif; font-size:2rem; font-weight:700; color:var(--ink); line-height:1;">@avgRating.ToString("F1")</div>
+            <div style="font-size:16px; color:var(--amber); letter-spacing:2px;">
+                @Html.Raw(string.Concat(Enumerable.Repeat("★", (int)Math.Round(avgRating))) + string.Concat(Enumerable.Repeat("☆", Math.Max(0, 5 - (int)Math.Round(avgRating)))))
+            </div>
+            <div style="font-family:'Libre Baskerville',serif; font-size:10px; letter-spacing:0.1em; text-transform:uppercase; color:var(--ink-mid);">avg rating</div>
+        </div>
+    }
+</div>
+
+@if (TempData["Success"] is string msg)
+{
+    <div class="alert alert-success" style="margin-bottom:16px; padding:12px 16px; border-left:3px solid var(--amber); background:var(--paper-white); font-family:'Source Serif 4',serif; font-size:13px;">@msg</div>
+}
+
+@if (!catererRatings.Any())
+{
+    <div class="card" style="max-width:520px; text-align:center; padding:3rem 2rem;">
+        <span class="material-symbols-outlined" style="font-size:56px; color:var(--rule-light); display:block; margin-bottom:16px;">rate_review</span>
+        <h3 style="font-family:'Playfair Display',serif; font-size:1.25rem; color:var(--ink); margin:0 0 8px;">No reviews yet</h3>
+        <p style="font-family:'Source Serif 4',serif; font-size:0.9rem; color:var(--ink-mid); margin:0; font-style:italic;">Reviews from customers with delivered orders will appear here.</p>
+    </div>
+}
+else
+{
+    <!-- Summary bar -->
+    <div style="display:flex; flex-wrap:wrap; gap:8px; margin-bottom:20px;">
+        @for (int s = 5; s >= 1; s--)
+        {
+            var count = catererRatings.Count(r => r.Score == s);
+            var pct   = catererRatings.Count > 0 ? (int)((count * 100.0) / catererRatings.Count) : 0;
+            <span style="display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border:1px solid var(--rule-light); background:var(--paper-white); font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:var(--ink-mid);">
+                @s ★ — @count (@pct%)
+            </span>
+        }
+    </div>
+
+    <!-- Filter bar -->
+    <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:16px;">
+        <input id="rating-search" type="text" placeholder="Search by reviewer or comment…"
+               style="flex:1; min-width:200px; padding:7px 12px; border:1px solid var(--rule-light); font-family:'Source Serif 4',serif; font-size:13px; color:var(--ink); background:var(--paper-white);" />
+        <div style="display:flex; flex-wrap:wrap; gap:6px;">
+            <button class="rating-filter active" data-filter="0"
+                    style="padding:6px 14px; border:1px solid var(--ink); background:var(--ink); color:var(--paper); font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; cursor:pointer;">All</button>
+            @for (int s = 5; s >= 1; s--)
+            {
+                <button class="rating-filter" data-filter="@s"
+                        style="padding:6px 14px; border:1px solid var(--rule-light); background:transparent; color:var(--ink-mid); font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; cursor:pointer;">@s ★</button>
+            }
+        </div>
+        <span id="rating-count" style="font-family:'Libre Baskerville',serif; font-size:10px; letter-spacing:0.08em; text-transform:uppercase; color:var(--ink-mid);"></span>
+    </div>
+
+    <div class="card" style="overflow:hidden;">
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:12px 20px; background:var(--ink); border-bottom:2px solid var(--amber);">
+            <div style="display:flex; align-items:center; gap:8px;">
+                <span class="material-symbols-outlined" style="font-size:16px; color:var(--paper);">star</span>
+                <h3 style="font-family:'Playfair Display',serif; font-size:1rem; font-weight:700; color:var(--paper); margin:0;">All Reviews</h3>
+            </div>
+            <span style="font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:var(--amber);">@catererRatings.Count total</span>
+        </div>
+
+        <div style="padding:0 24px;" id="ratings-list">
+            @foreach (var r in catererRatings)
+            {
+                var reviewerName = string.IsNullOrEmpty(r.User?.FullName) ? "Anonymous" : r.User.FullName;
+                var stars = string.Concat(Enumerable.Repeat("★", r.Score)) + string.Concat(Enumerable.Repeat("☆", Math.Max(0, 5 - r.Score)));
+                <div class="review-row"
+                     data-score="@r.Score"
+                     data-reviewer="@reviewerName.ToLower()"
+                     data-comment="@(r.Comment?.ToLower() ?? "")"
+                     style="border-bottom:1px solid var(--rule-light); padding:18px 0;">
+                    <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:8px;">
+                        <div style="display:flex; align-items:center; gap:10px;">
+                            <div style="width:34px; height:34px; background:var(--ink); display:flex; align-items:center; justify-content:center; color:var(--paper); font-family:'Libre Baskerville',serif; font-size:13px; font-weight:700; flex-shrink:0;">
+                                @reviewerName[0].ToString().ToUpper()
+                            </div>
+                            <div>
+                                <span style="font-family:'Playfair Display',serif; font-size:14px; font-weight:700; color:var(--ink);">@reviewerName</span>
+                                <div style="font-size:14px; color:var(--amber); letter-spacing:2px; margin-top:1px;">@Html.Raw(stars)</div>
+                            </div>
+                        </div>
+                        <div style="text-align:right;">
+                            <span style="font-family:'Libre Baskerville',serif; font-size:10px; letter-spacing:0.08em; text-transform:uppercase; color:var(--ink-mid);">@r.CreatedAt.ToString("dd MMM yyyy")</span>
+                            <br/>
+                            <span style="font-family:'Libre Baskerville',serif; font-size:9px; letter-spacing:0.06em; text-transform:uppercase; color:var(--rule-light);">Order #@r.OrderId</span>
+                        </div>
+                    </div>
+                    @if (!string.IsNullOrEmpty(r.Comment))
+                    {
+                        <p style="font-family:'Source Serif 4',serif; font-size:14px; font-style:italic; color:var(--ink-mid); line-height:1.7; margin:0; padding-left:44px;">"@r.Comment"</p>
+                    }
+                    else
+                    {
+                        <p style="font-family:'Source Serif 4',serif; font-size:13px; font-style:italic; color:var(--rule-light); margin:0; padding-left:44px;">(no comment)</p>
+                    }
+                </div>
+            }
+        </div>
+        <div id="rating-empty" style="display:none; padding:2rem; text-align:center; font-family:'Source Serif 4',serif; font-size:14px; color:var(--ink-mid); font-style:italic;">No reviews match your filter.</div>
+    </div>
+}
+
+@section Scripts {
+<script>
+(function () {
+    var rows     = Array.from(document.querySelectorAll('.review-row'));
+    var searchEl = document.getElementById('rating-search');
+    var countEl  = document.getElementById('rating-count');
+    var emptyEl  = document.getElementById('rating-empty');
+    var activeScore = 0;
+
+    document.querySelectorAll('.rating-filter').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            activeScore = parseInt(this.dataset.filter, 10);
+            document.querySelectorAll('.rating-filter').forEach(function (b) {
+                b.style.background = 'transparent';
+                b.style.color      = 'var(--ink-mid)';
+                b.style.border     = '1px solid var(--rule-light)';
+            });
+            this.style.background = 'var(--ink)';
+            this.style.color      = 'var(--paper)';
+            this.style.border     = '1px solid var(--ink)';
+            applyFilter();
+        });
+    });
+
+    if (searchEl) searchEl.addEventListener('input', applyFilter);
+
+    function applyFilter() {
+        var q = searchEl ? searchEl.value.trim().toLowerCase() : '';
+        var visible = 0;
+        rows.forEach(function (row) {
+            var scoreMatch    = activeScore === 0 || parseInt(row.dataset.score, 10) === activeScore;
+            var reviewerMatch = !q || row.dataset.reviewer.includes(q) || row.dataset.comment.includes(q);
+            var show = scoreMatch && reviewerMatch;
+            row.style.display = show ? '' : 'none';
+            if (show) visible++;
+        });
+        if (countEl) countEl.textContent = visible + ' review' + (visible !== 1 ? 's' : '');
+        if (emptyEl) emptyEl.style.display = visible === 0 ? '' : 'none';
+    }
+
+    applyFilter();
+})();
+</script>
+}

@@ -1,0 +1,190 @@
+@model CateringApp.Models.ViewModels.CatererPageViewModel
+@using CateringApp.Models.Entities
+@{
+    ViewData["Title"] = Model.Caterer.BusinessName;
+    var avgRating   = Model.AverageRating;
+    var ratingCount = Model.RatingCount;
+
+    string StarString(double r) {
+        int full = (int)Math.Round(r);
+        return string.Concat(Enumerable.Repeat("★", full)) +
+               string.Concat(Enumerable.Repeat("☆", Math.Max(0, 5 - full)));
+    }
+}
+
+@section Styles {
+<style>
+    .menu-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:0; border-top:2px solid #0a0a0a; }
+    @@media (max-width:1024px) { .menu-grid { grid-template-columns:repeat(2,1fr); } }
+    @@media (max-width:640px)  { .menu-grid { grid-template-columns:1fr; } }
+    .menu-item-card { background:#fff; border-right:1px solid #c8c8c8; border-bottom:1px solid #c8c8c8; padding:20px; transition:background .15s; }
+    .menu-item-card:hover { background:#f8f6f1; }
+    .review-card { border-bottom:1px solid #c8c8c8; padding:20px 0; }
+    .review-card:last-child { border-bottom:none; }
+    .star-filled { color:#1a1a1a; }
+    .star-empty  { color:#c8c8c8; }
+</style>
+}
+
+<!-- Back link -->
+<div style="margin-bottom:20px;">
+    <a asp-controller="Home" asp-action="Browse"
+       style="font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:#3a3a3a; text-decoration:none; display:inline-flex; align-items:center; gap:6px;">
+        <span class="material-symbols-outlined" style="font-size:14px;">arrow_back</span>
+        Back to Browse
+    </a>
+</div>
+
+<!-- Caterer header -->
+<div style="border-top:3px double #0a0a0a; border-bottom:3px double #0a0a0a; padding:28px 0 24px; margin-bottom:32px;">
+    <div style="display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:16px;">
+        <div>
+            <div style="font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.18em; text-transform:uppercase; color:#6a6a6a; margin-bottom:6px;">
+                @(string.IsNullOrEmpty(Model.Caterer.Category) ? "Catering" : Model.Caterer.Category)
+            </div>
+            <h1 style="font-family:'Playfair Display',serif; font-size:clamp(1.8rem,4vw,2.8rem); font-weight:700; color:#1a1a1a; line-height:1.15; margin:0 0 10px;">
+                @Model.Caterer.BusinessName
+            </h1>
+            @if (!string.IsNullOrEmpty(Model.Caterer.Description))
+            {
+                <p style="font-family:'Source Serif 4',serif; font-size:15px; font-style:italic; color:#3a3a3a; max-width:600px; line-height:1.7; margin:0 0 12px;">@Model.Caterer.Description</p>
+            }
+            @if (!string.IsNullOrEmpty(Model.Caterer.Address))
+            {
+                <p style="font-family:'Libre Baskerville',serif; font-size:11px; letter-spacing:0.08em; text-transform:uppercase; color:#6a6a6a; display:inline-flex; align-items:center; gap:4px;">
+                    <span class="material-symbols-outlined" style="font-size:13px;">location_on</span>@Model.Caterer.Address
+                </p>
+            }
+        </div>
+        <div style="text-align:right; flex-shrink:0;">
+            @if (avgRating > 0)
+            {
+                <div style="font-family:'Playfair Display',serif; font-size:2.5rem; font-weight:700; color:#1a1a1a; line-height:1;">@avgRating.ToString("F1")</div>
+                <div style="font-size:18px; letter-spacing:2px; color:#1a1a1a; margin:4px 0;">@Html.Raw(StarString(avgRating))</div>
+                <div style="font-family:'Libre Baskerville',serif; font-size:10px; letter-spacing:0.1em; text-transform:uppercase; color:#6a6a6a;">@ratingCount review@(ratingCount != 1 ? "s" : "")</div>
+            }
+            else
+            {
+                <div style="font-family:'Source Serif 4',serif; font-size:13px; font-style:italic; color:#c8c8c8;">No reviews yet</div>
+            }
+        </div>
+    </div>
+
+    <!-- Stats strip -->
+    <div style="display:flex; flex-wrap:wrap; gap:24px; margin-top:20px; padding-top:16px; border-top:1px solid #c8c8c8;">
+        <span style="font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:#3a3a3a; display:inline-flex; align-items:center; gap:6px;">
+            <span class="material-symbols-outlined" style="font-size:14px;">restaurant_menu</span>
+            @Model.Caterer.MenuItems.Count menu item@(Model.Caterer.MenuItems.Count != 1 ? "s" : "")
+        </span>
+        @if (Model.Caterer.MenuItems.Any())
+        {
+            <span style="font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:#3a3a3a; display:inline-flex; align-items:center; gap:6px;">
+                <span class="material-symbols-outlined" style="font-size:14px;">payments</span>
+                From ₺@Model.Caterer.MenuItems.Min(m => m.BasePrice).ToString("N0")
+            </span>
+        }
+    </div>
+</div>
+
+<!-- Menu section -->
+<section class="mb-10">
+    <div style="border-top:2px solid #0a0a0a; padding-top:10px; margin-bottom:20px; display:flex; justify-content:space-between; align-items:baseline;">
+        <div>
+            <div style="font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.18em; text-transform:uppercase; color:#1a1a1a;">Menu</div>
+            <h2 style="font-family:'Playfair Display',serif; font-size:clamp(1.3rem,2vw,1.7rem); font-weight:700; color:#1a1a1a; line-height:1.2; margin:4px 0 0;">Available Dishes</h2>
+        </div>
+    </div>
+
+    @if (!Model.Caterer.MenuItems.Any())
+    {
+        <div style="padding:40px; text-align:center; border:1px solid #c8c8c8;">
+            <span class="material-symbols-outlined" style="font-size:40px; color:#c8c8c8;">restaurant_menu</span>
+            <p style="font-family:'Source Serif 4',serif; font-size:14px; font-style:italic; color:#3a3a3a; margin-top:12px;">No menu items available right now.</p>
+        </div>
+    }
+    else
+    {
+        <div class="menu-grid">
+            @foreach (var item in Model.Caterer.MenuItems.OrderBy(m => m.Name))
+            {
+                <div class="menu-item-card">
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:8px;">
+                        <h3 style="font-family:'Playfair Display',serif; font-size:15px; font-weight:700; color:#1a1a1a; line-height:1.3; margin:0;">@item.Name</h3>
+                        <span style="font-family:'Libre Baskerville',serif; font-size:14px; font-weight:700; color:#1a1a1a; flex-shrink:0;">₺@item.BasePrice.ToString("N0")</span>
+                    </div>
+                    @if (!string.IsNullOrEmpty(item.Description))
+                    {
+                        <p style="font-family:'Source Serif 4',serif; font-size:13px; font-style:italic; color:#3a3a3a; line-height:1.6; margin:0 0 14px;">@item.Description</p>
+                    }
+                    @if (User.IsInRole("User") || User.IsInRole("Customer"))
+                    {
+                        <a asp-controller="Cart" asp-action="Add" asp-route-id="@item.Id"
+                           style="display:inline-flex; align-items:center; gap:6px; padding:7px 16px; background:#1a1a1a; color:#f8f6f1; text-decoration:none; font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; transition:background .18s;"
+                           onmouseover="this.style.background='#0a0a0a'" onmouseout="this.style.background='#1a1a1a'">
+                            <span class="material-symbols-outlined" style="font-size:13px;">add_shopping_cart</span>Add to Cart
+                        </a>
+                    }
+                </div>
+            }
+        </div>
+    }
+</section>
+
+<!-- Reviews section -->
+<section class="mb-10">
+    <div style="border-top:2px solid #0a0a0a; padding-top:10px; margin-bottom:20px;">
+        <div style="font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.18em; text-transform:uppercase; color:#1a1a1a;">Reviews</div>
+        <h2 style="font-family:'Playfair Display',serif; font-size:clamp(1.3rem,2vw,1.7rem); font-weight:700; color:#1a1a1a; line-height:1.2; margin:4px 0 0;">
+            What Customers Say
+            @if (ratingCount > 0)
+            {
+                <span style="font-family:'Source Serif 4',serif; font-size:14px; font-weight:400; color:#6a6a6a; font-style:italic; margin-left:10px;">@avgRating.ToString("F1") avg from @ratingCount review@(ratingCount != 1 ? "s" : "")</span>
+            }
+        </h2>
+    </div>
+
+    @{
+        var catererRatings = Model.Caterer.Ratings.Where(r => r.MenuItemId == null).ToList();
+    }
+
+    @if (!catererRatings.Any())
+    {
+        <div style="padding:36px; border:1px solid #c8c8c8; text-align:center;">
+            <span class="material-symbols-outlined" style="font-size:40px; color:#c8c8c8;">rate_review</span>
+            <p style="font-family:'Source Serif 4',serif; font-size:14px; font-style:italic; color:#3a3a3a; margin-top:12px;">No reviews yet. Be the first to review after your order!</p>
+        </div>
+    }
+    else
+    {
+        <div style="border:1px solid #c8c8c8; padding:0 24px;">
+            @foreach (var r in catererRatings)
+            {
+                var reviewerName = string.IsNullOrEmpty(r.User?.FullName) ? "Anonymous" : r.User.FullName;
+                var scoreStars = string.Concat(Enumerable.Repeat("★", r.Score)) +
+                                 string.Concat(Enumerable.Repeat("☆", Math.Max(0, 5 - r.Score)));
+                <div class="review-card">
+                    <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:8px;">
+                        <div style="display:flex; align-items:center; gap:10px;">
+                            <div style="width:34px; height:34px; background:#1a1a1a; display:flex; align-items:center; justify-content:center; color:#f8f6f1; font-family:'Libre Baskerville',serif; font-size:13px; font-weight:700; flex-shrink:0;">
+                                @reviewerName[0].ToString().ToUpper()
+                            </div>
+                            <div>
+                                <span style="font-family:'Playfair Display',serif; font-size:14px; font-weight:700; color:#1a1a1a;">@reviewerName</span>
+                                <div style="font-size:15px; color:#1a1a1a; letter-spacing:1px;">@Html.Raw(scoreStars)</div>
+                            </div>
+                        </div>
+                        <span style="font-family:'Libre Baskerville',serif; font-size:10px; letter-spacing:0.08em; text-transform:uppercase; color:#c8c8c8;">
+                            @r.CreatedAt.ToString("dd MMM yyyy")
+                        </span>
+                    </div>
+                    @if (!string.IsNullOrEmpty(r.Comment))
+                    {
+                        <p style="font-family:'Source Serif 4',serif; font-size:14px; font-style:italic; color:#3a3a3a; line-height:1.7; margin:0; padding-left:44px;">
+                            "@r.Comment"
+                        </p>
+                    }
+                </div>
+            }
+        </div>
+    }
+</section>

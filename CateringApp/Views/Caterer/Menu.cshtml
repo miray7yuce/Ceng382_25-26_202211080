@@ -1,48 +1,64 @@
 @model List<CateringApp.Models.Entities.MenuItem>
 @{
-    ViewData["Title"] = "Menüm";
+    ViewData["Title"] = "My Menu";
 }
 
-<div class="page-header">
+<div class="page-header" style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:12px;">
     <div>
-        <h1 class="page-title">🍔 Menüm</h1>
-        <p class="page-subtitle">@Model.Count öğe listeleniyor</p>
+        <p style="font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.18em; text-transform:uppercase; color:var(--amber); margin:0 0 4px;">Caterer Panel</p>
+        <h1 class="page-title" style="font-family:'Playfair Display',serif; margin:0;">My Menu</h1>
+        <p class="page-subtitle" style="margin:4px 0 0;">@Model.Count item@(Model.Count != 1 ? "s" : "") listed</p>
     </div>
-    <a asp-controller="Caterer" asp-action="CreateMenuItem" class="btn btn-primary">+ Yeni Öğe</a>
+    <a asp-controller="Caterer" asp-action="CreateMenuItem" class="btn btn-primary">+ New Item</a>
 </div>
 
 @if (TempData["Success"] != null)
 {
-    <div class="alert alert-success">✅ @TempData["Success"]</div>
+    <div class="alert alert-success">@TempData["Success"]</div>
 }
 
 @if (!Model.Any())
 {
-    <div class="card" style="text-align: center; padding: 3rem;">
-        <div style="font-size: 3rem; margin-bottom: 1rem;">🍽</div>
-        <p style="color: var(--text-secondary); margin-bottom: 1.5rem;">Henüz menü öğesi yok. İlk öğeni ekle!</p>
-        <a asp-controller="Caterer" asp-action="CreateMenuItem" class="btn btn-primary">Menü Öğesi Ekle</a>
+    <div class="card" style="text-align:center; padding:3rem 2rem;">
+        <span class="material-symbols-outlined" style="font-size:56px; color:var(--rule-light); display:block; margin-bottom:16px;">restaurant_menu</span>
+        <p style="font-family:'Source Serif 4',serif; font-size:0.9rem; color:var(--ink-mid); margin:0 0 20px; font-style:italic;">No menu items yet. Add your first item!</p>
+        <a asp-controller="Caterer" asp-action="CreateMenuItem" class="btn btn-primary">Add Menu Item</a>
     </div>
 }
 else
 {
+    <!-- Filter bar -->
+    <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:16px;">
+        <input id="menu-search" type="text" placeholder="Search items…"
+               style="flex:1; min-width:180px; padding:7px 12px; border:1px solid var(--rule-light); font-family:'Source Serif 4',serif; font-size:13px; color:var(--ink); background:var(--paper-white);" />
+        <div style="display:flex; gap:6px;" id="menu-status-filters">
+            <button class="menu-filter active" data-filter="all"
+                    style="padding:6px 14px; border:1px solid var(--ink); background:var(--ink); color:var(--paper); font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; cursor:pointer;">All</button>
+            <button class="menu-filter" data-filter="active"
+                    style="padding:6px 14px; border:1px solid var(--rule-light); background:transparent; color:var(--ink-mid); font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; cursor:pointer;">Active</button>
+            <button class="menu-filter" data-filter="inactive"
+                    style="padding:6px 14px; border:1px solid var(--rule-light); background:transparent; color:var(--ink-mid); font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; cursor:pointer;">Inactive</button>
+        </div>
+        <span id="menu-count" style="font-family:'Libre Baskerville',serif; font-size:10px; letter-spacing:0.08em; text-transform:uppercase; color:var(--ink-mid);"></span>
+    </div>
+
     <div class="card">
         <table class="data-table">
             <thead>
                 <tr>
-                    <th>Menü Adı</th>
-                    <th>Açıklama</th>
-                    <th>Fiyat</th>
-                    <th>Durum</th>
-                    <th>İşlemler</th>
+                    <th>Item Name</th>
+                    <th>Description</th>
+                    <th>Price</th>
+                    <th>Status</th>
+                    <th>Actions</th>
                 </tr>
             </thead>
-            <tbody>
+            <tbody id="menu-tbody">
                 @foreach (var item in Model.OrderByDescending(m => m.CreatedAt))
                 {
-                    <tr>
+                    <tr data-name="@item.Name.ToLower()" data-status="@(item.IsAvailable ? "active" : "inactive")">
                         <td><strong>@item.Name</strong></td>
-                        <td style="color: var(--text-secondary); font-size: .875rem; max-width: 240px;">
+                        <td style="color:var(--ink-mid); font-size:.875rem; max-width:240px; font-style:italic;">
                             @(item.Description?.Length > 60
                                 ? item.Description.Substring(0, 60) + "…"
                                 : item.Description ?? "—")
@@ -51,21 +67,20 @@ else
                         <td>
                             @if (item.IsAvailable)
                             {
-                                <span class="badge badge-success">Aktif</span>
+                                <span class="badge badge-success">Active</span>
                             }
                             else
                             {
-                                <span class="badge badge-warning">Pasif</span>
+                                <span class="badge badge-warning">Inactive</span>
                             }
                         </td>
                         <td>
-                            <div style="display: flex; gap: .5rem;">
-                                <a asp-action="EditMenuItem" asp-route-id="@item.Id"
-                                   class="btn btn-ghost btn-sm">Düzenle</a>
+                            <div style="display:flex; gap:.5rem;">
+                                <a asp-action="EditMenuItem" asp-route-id="@item.Id" class="btn btn-ghost btn-sm">Edit</a>
                                 <form asp-action="DeleteMenuItem" asp-route-id="@item.Id" method="post"
-                                      onsubmit="return confirm('@item.Name silinsin mi?');">
+                                      onsubmit="return confirm('Delete @item.Name?');">
                                     @Html.AntiForgeryToken()
-                                    <button type="submit" class="btn btn-danger btn-sm">Sil</button>
+                                    <button type="submit" class="btn btn-danger btn-sm">Delete</button>
                                 </form>
                             </div>
                         </td>
@@ -73,5 +88,51 @@ else
                 }
             </tbody>
         </table>
+        <div id="menu-empty" style="display:none; padding:2rem; text-align:center; font-family:'Source Serif 4',serif; font-size:14px; color:var(--ink-mid); font-style:italic;">No items match your filter.</div>
     </div>
+}
+
+@section Scripts {
+<script>
+(function () {
+    var rows = Array.from(document.querySelectorAll('#menu-tbody tr'));
+    var searchEl = document.getElementById('menu-search');
+    var countEl  = document.getElementById('menu-count');
+    var emptyEl  = document.getElementById('menu-empty');
+    var activeFilter = 'all';
+
+    document.querySelectorAll('.menu-filter').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            activeFilter = this.dataset.filter;
+            document.querySelectorAll('.menu-filter').forEach(function (b) {
+                b.style.background = 'transparent';
+                b.style.color      = 'var(--ink-mid)';
+                b.style.border     = '1px solid var(--rule-light)';
+            });
+            this.style.background = 'var(--ink)';
+            this.style.color      = 'var(--paper)';
+            this.style.border     = '1px solid var(--ink)';
+            applyFilter();
+        });
+    });
+
+    if (searchEl) searchEl.addEventListener('input', applyFilter);
+
+    function applyFilter() {
+        var q = searchEl ? searchEl.value.trim().toLowerCase() : '';
+        var visible = 0;
+        rows.forEach(function (row) {
+            var nameMatch   = !q || row.dataset.name.includes(q);
+            var statusMatch = activeFilter === 'all' || row.dataset.status === activeFilter;
+            var show = nameMatch && statusMatch;
+            row.style.display = show ? '' : 'none';
+            if (show) visible++;
+        });
+        if (countEl) countEl.textContent = visible + ' item' + (visible !== 1 ? 's' : '');
+        if (emptyEl) emptyEl.style.display = visible === 0 ? '' : 'none';
+    }
+
+    applyFilter();
+})();
+</script>
 }

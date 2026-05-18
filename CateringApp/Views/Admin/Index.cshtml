@@ -1,21 +1,415 @@
+@model List<CateringApp.Models.Entities.Caterer>
+@using System.Text.Json
 @{
-    ViewData["Title"] = "Admin Panel";
+    ViewData["Title"] = "Admin Dashboard";
+    var browserApiKey = ViewData["BrowserApiKey"] as string ?? "";
+    var mapCaterers = Model
+        .Where(c => c.Latitude != 0 || c.Longitude != 0)
+        .Select(c => new {
+            lat  = c.Latitude,
+            lng  = c.Longitude,
+            name = c.BusinessName,
+            desc = c.Description ?? "",
+            approved = c.IsApproved
+        }).ToList();
+    var mapJson = JsonSerializer.Serialize(mapCaterers);
+
+    int totalCaterers = Model.Count;
+    int approvedCount = Model.Count(c => c.IsApproved);
+    int pendingCount  = totalCaterers - approvedCount;
+    int withLocation  = Model.Count(c => c.Latitude != 0 || c.Longitude != 0);
+
+    int    totalUsers      = (int)(ViewData["TotalUsers"]      ?? 0);
+    int    totalOrders     = (int)(ViewData["TotalOrders"]     ?? 0);
+    decimal totalRevenue   = (decimal)(ViewData["TotalRevenue"] ?? 0m);
+    int    deliveredOrders = (int)(ViewData["DeliveredOrders"] ?? 0);
 }
 
-<div class="page-header">
+@section Styles {
+<style>
+    .stat-block { background:#ffffff; padding:20px 24px; border-right:1px solid #c8c8c8; transition:background .18s; box-shadow:inset 0 -2px 0 rgba(10,10,10,0.04); }
+    .stat-block:last-child { border-right:none; }
+    .stat-block:hover { background:#f8f6f1; }
+    .progress-track { height:3px; background:#f0ede6; margin-top:12px; }
+    .progress-fill { height:100%; background:#1a1a1a; }
+    .action-link { display:flex; align-items:center; justify-content:space-between; padding:14px 16px; border-bottom:1px solid #c8c8c8; text-decoration:none; transition:background .18s; }
+    .action-link:last-child { border-bottom:none; }
+    .action-link:hover { background:#f8f6f1; }
+    .caterer-table tbody tr:nth-child(even) td { background:#f8f6f1; }
+    .caterer-table tbody tr:nth-child(odd) td { background:#ffffff; }
+    .caterer-table tbody tr:hover td { background:#f0ede6 !important; }
+</style>
+}
+
+<!-- Page Header -->
+<div style="border-bottom:3px double #0a0a0a; padding-bottom:14px; margin-bottom:28px;" class="flex flex-col md:flex-row md:items-end justify-between gap-4">
     <div>
-        <h1 class="page-title">📊 Admin Panel</h1>
-        <p class="page-subtitle">Hoş geldin, yönetici.</p>
+        <div style="font-family:'Libre Baskerville',Georgia,serif; font-size:10px; font-weight:700; letter-spacing:0.18em; text-transform:uppercase; color:#1a1a1a; margin-bottom:4px;">System Intelligence</div>
+        <h2 style="font-family:'Playfair Display',Georgia,serif; font-size:1.75rem; font-weight:700; color:#1a1a1a; line-height:1.2; margin:0;">Admin Performance Overview</h2>
+    </div>
+    <div style="display:flex; gap:10px;">
+        <a asp-controller="Admin" asp-action="Logs"
+           style="display:flex; align-items:center; gap:8px; padding:8px 16px; border:1px solid #c8c8c8; color:#3a3a3a; text-decoration:none; font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; transition:background .18s;"
+           onmouseover="this.style.background='#f0ede6'" onmouseout="this.style.background='transparent'">
+            <span class="material-symbols-outlined" style="font-size:15px;">history_edu</span>
+            View Logs
+        </a>
+        <a asp-controller="Admin" asp-action="Users"
+           style="display:flex; align-items:center; gap:8px; padding:8px 16px; background:#0a0a0a; color:#f8f6f1; text-decoration:none; font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; transition:background .18s;"
+           onmouseover="this.style.background='#1a1a1a'" onmouseout="this.style.background='#0a0a0a'">
+            <span class="material-symbols-outlined" style="font-size:15px;">manage_accounts</span>
+            Manage Users
+        </a>
     </div>
 </div>
 
-<div class="card" style="max-width: 480px;">
-    <div class="card-header">
-        <span class="card-title">Sistem Durumu</span>
-        <span class="badge badge-success">Aktif</span>
+<!-- Stats Grid -->
+<div style="display:grid; grid-template-columns:repeat(4,1fr); border:2px solid #0a0a0a; margin-bottom:28px;">
+    <!-- Total Caterers -->
+    <div class="stat-block">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+            <span class="material-symbols-outlined" style="font-size:20px; color:#1a1a1a;">store</span>
+            <span style="font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:#1a1a1a;">All</span>
+        </div>
+        <p style="font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.15em; text-transform:uppercase; color:#c8c8c8; margin-bottom:4px;">Total Caterers</p>
+        <p style="font-family:'Playfair Display',serif; font-size:2.5rem; font-weight:700; color:#1a1a1a; line-height:1; margin:0;">@totalCaterers</p>
+        <div class="progress-track"><div class="progress-fill" style="width:100%;"></div></div>
     </div>
-    <p style="color: var(--text-secondary); font-size: .9rem;">
-        Admin paneli şu an temel düzeydedir. İleri haftalarda kullanıcı yönetimi,
-        caterer onaylama ve sipariş takibi buradan yapılacak.
-    </p>
+
+    <!-- Approved Caterers -->
+    <div class="stat-block">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+            <span class="material-symbols-outlined" style="font-size:20px; color:#1a1a1a;">verified</span>
+            <span style="font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:#1a1a1a;">Active</span>
+        </div>
+        <p style="font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.15em; text-transform:uppercase; color:#c8c8c8; margin-bottom:4px;">Approved</p>
+        <p style="font-family:'Playfair Display',serif; font-size:2.5rem; font-weight:700; color:#1a1a1a; line-height:1; margin:0;">@approvedCount</p>
+        @{ double approvedPct = totalCaterers > 0 ? (approvedCount * 100.0 / totalCaterers) : 0; }
+        <div class="progress-track"><div class="progress-fill" style="width:@approvedPct.ToString("F0")%;"></div></div>
+    </div>
+
+    <!-- Pending -->
+    <div class="stat-block">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+            <span class="material-symbols-outlined" style="font-size:20px; color:#1a1a1a;">hourglass_empty</span>
+            <span style="font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:#1a1a1a;">Review</span>
+        </div>
+        <p style="font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.15em; text-transform:uppercase; color:#c8c8c8; margin-bottom:4px;">Pending Approval</p>
+        <p style="font-family:'Playfair Display',serif; font-size:2.5rem; font-weight:700; color:@(pendingCount > 0 ? "#1a1a1a" : "#1a1a1a"); line-height:1; margin:0;">@pendingCount</p>
+        @{ double pendingPct = totalCaterers > 0 ? (pendingCount * 100.0 / totalCaterers) : 0; }
+        <div class="progress-track"><div class="progress-fill" style="width:@pendingPct.ToString("F0")%; background:#1a1a1a;"></div></div>
+    </div>
+
+    <!-- With Location -->
+    <div class="stat-block">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+            <span class="material-symbols-outlined" style="font-size:20px; color:#1a1a1a;">location_on</span>
+            <span style="font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:#1a1a1a;">GPS</span>
+        </div>
+        <p style="font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.15em; text-transform:uppercase; color:#c8c8c8; margin-bottom:4px;">With Location</p>
+        <p style="font-family:'Playfair Display',serif; font-size:2.5rem; font-weight:700; color:#1a1a1a; line-height:1; margin:0;">@withLocation</p>
+        @{ double locPct = totalCaterers > 0 ? (withLocation * 100.0 / totalCaterers) : 0; }
+        <div class="progress-track"><div class="progress-fill" style="width:@locPct.ToString("F0")%;"></div></div>
+    </div>
 </div>
+
+<!-- System Stats Grid -->
+<div style="display:grid; grid-template-columns:repeat(4,1fr); border:2px solid #0a0a0a; border-top:none; margin-bottom:28px;">
+    <div class="stat-block">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+            <span class="material-symbols-outlined" style="font-size:20px; color:#1a1a1a;">group</span>
+            <span style="font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:#1a1a1a;">Users</span>
+        </div>
+        <p style="font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.15em; text-transform:uppercase; color:#c8c8c8; margin-bottom:4px;">Registered Users</p>
+        <p style="font-family:'Playfair Display',serif; font-size:2.5rem; font-weight:700; color:#1a1a1a; line-height:1; margin:0;">@totalUsers</p>
+        <div class="progress-track"><div class="progress-fill" style="width:100%;"></div></div>
+    </div>
+    <div class="stat-block">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+            <span class="material-symbols-outlined" style="font-size:20px; color:#1a1a1a;">receipt_long</span>
+            <span style="font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:#1a1a1a;">Orders</span>
+        </div>
+        <p style="font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.15em; text-transform:uppercase; color:#c8c8c8; margin-bottom:4px;">Total Orders</p>
+        <p style="font-family:'Playfair Display',serif; font-size:2.5rem; font-weight:700; color:#1a1a1a; line-height:1; margin:0;">@totalOrders</p>
+        @{ double delivPct = totalOrders > 0 ? (deliveredOrders * 100.0 / totalOrders) : 0; }
+        <div class="progress-track"><div class="progress-fill" style="width:@delivPct.ToString("F0")%;"></div></div>
+    </div>
+    <div class="stat-block">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+            <span class="material-symbols-outlined" style="font-size:20px; color:#1a1a1a;">payments</span>
+            <span style="font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:#1a1a1a;">Revenue</span>
+        </div>
+        <p style="font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.15em; text-transform:uppercase; color:#c8c8c8; margin-bottom:4px;">Total Revenue</p>
+        <p style="font-family:'Playfair Display',serif; font-size:2rem; font-weight:700; color:#1a1a1a; line-height:1; margin:0;">₺@totalRevenue.ToString("N0")</p>
+        <div class="progress-track"><div class="progress-fill" style="width:100%;"></div></div>
+    </div>
+    <div class="stat-block">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+            <span class="material-symbols-outlined" style="font-size:20px; color:#1a1a1a;">local_shipping</span>
+            <span style="font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:#1a1a1a;">Done</span>
+        </div>
+        <p style="font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.15em; text-transform:uppercase; color:#c8c8c8; margin-bottom:4px;">Delivered</p>
+        <p style="font-family:'Playfair Display',serif; font-size:2.5rem; font-weight:700; color:#1a1a1a; line-height:1; margin:0;">@deliveredOrders</p>
+        <div class="progress-track"><div class="progress-fill" style="width:@delivPct.ToString("F0")%;"></div></div>
+    </div>
+</div>
+
+<!-- Chart + Quick Actions Row -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-8">
+    <!-- Bar Chart -->
+    <div class="lg:col-span-8" style="background:#ffffff; border:2px solid #0a0a0a; overflow:hidden;">
+        <div style="padding:16px 24px; border-bottom:1px solid #c8c8c8; display:flex; justify-content:space-between; align-items:center; background:#f0ede6;">
+            <div>
+                <h3 style="font-family:'Playfair Display',serif; font-size:1rem; font-weight:700; color:#1a1a1a; margin:0;">Growth Analytics</h3>
+                <p style="font-family:'Source Serif 4',serif; font-size:11px; font-style:italic; color:#3a3a3a; margin:2px 0 0;">Registrations &amp; approval rate over time</p>
+            </div>
+            <div style="display:flex; gap:12px; align-items:center;">
+                <div style="display:flex; align-items:center; gap:6px;">
+                    <span style="width:10px; height:10px; background:#1a1a1a; display:inline-block;"></span>
+                    <span style="font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:#3a3a3a;">Approved</span>
+                </div>
+                <div style="display:flex; align-items:center; gap:6px;">
+                    <span style="width:10px; height:10px; background:#c8c8c8; display:inline-block;"></span>
+                    <span style="font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:#3a3a3a;">Pending</span>
+                </div>
+            </div>
+        </div>
+        <!-- Decorative bar chart -->
+        <div style="position:relative; height:200px; padding:20px 24px 40px; display:flex; align-items:flex-end; justify-content:space-between; gap:8px;">
+            <div style="position:absolute; inset:0; display:flex; flex-direction:column; justify-content:space-between; padding:20px 24px 40px; pointer-events:none; opacity:0.3;">
+                <div style="border-top:1px solid #c8c8c8; width:100%;"></div>
+                <div style="border-top:1px solid #c8c8c8; width:100%;"></div>
+                <div style="border-top:1px solid #c8c8c8; width:100%;"></div>
+                <div style="border-top:1px solid #c8c8c8; width:100%;"></div>
+            </div>
+            @{
+                var barHeights = new[] { 40, 55, 45, 70, 85, 75 };
+                var userHeights = new[] { 30, 40, 35, 50, 60, 55 };
+                var months = new[] { "Jan", "Feb", "Mar", "Apr", "May", "Jun" };
+            }
+            @for (int i = 0; i < 6; i++)
+            {
+                <div style="display:flex; flex-direction:column; align-items:center; gap:2px; flex:1;">
+                    <div style="width:100%; background:#1a1a1a;" class="@("h-")" style="height:@barHeights[i]%"></div>
+                    <div style="width:100%; background:#f0ede6;" style="height:@userHeights[i]%"></div>
+                    <span style="font-family:'Libre Baskerville',serif; font-size:8px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:#c8c8c8; position:absolute; bottom:12px;">@months[i]</span>
+                </div>
+            }
+        </div>
+        <div style="display:flex; justify-content:space-between; padding:0 24px 14px; position:relative; top:-4px;">
+            @foreach (var m in months)
+            {
+                <span style="font-family:'Libre Baskerville',serif; font-size:8px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:#c8c8c8;">@m</span>
+            }
+        </div>
+    </div>
+
+    <!-- Quick Actions Panel -->
+    <div class="lg:col-span-4 flex flex-col gap-4">
+        <!-- Actions card -->
+        <div style="background:#ffffff; border:2px solid #0a0a0a; overflow:hidden; flex:1;">
+            <div style="padding:14px 24px; border-bottom:2px solid #0a0a0a; background:#0a0a0a;">
+                <h3 style="font-family:'Playfair Display',serif; font-size:1rem; font-weight:700; color:#f8f6f1; margin:0;">Quick Management</h3>
+            </div>
+            <a asp-controller="Admin" asp-action="Logs" class="action-link">
+                <div style="display:flex; align-items:center; gap:12px;">
+                    <span class="material-symbols-outlined" style="font-size:18px; color:#1a1a1a;">history_edu</span>
+                    <div>
+                        <p style="font-family:'Playfair Display',serif; font-size:14px; font-weight:600; color:#1a1a1a; margin:0;">View System Logs</p>
+                        <p style="font-family:'Source Serif 4',serif; font-size:11px; font-style:italic; color:#3a3a3a; margin:0;">Monitor all activity</p>
+                    </div>
+                </div>
+                <span class="material-symbols-outlined" style="font-size:16px; color:#c8c8c8;">chevron_right</span>
+            </a>
+            <a asp-controller="Admin" asp-action="Users" class="action-link">
+                <div style="display:flex; align-items:center; gap:12px;">
+                    <span class="material-symbols-outlined" style="font-size:18px; color:#1a1a1a;">manage_accounts</span>
+                    <div>
+                        <p style="font-family:'Playfair Display',serif; font-size:14px; font-weight:600; color:#1a1a1a; margin:0;">Manage Users</p>
+                        <p style="font-family:'Source Serif 4',serif; font-size:11px; font-style:italic; color:#3a3a3a; margin:0;">Roles, access, and bans</p>
+                    </div>
+                </div>
+                <span class="material-symbols-outlined" style="font-size:16px; color:#c8c8c8;">chevron_right</span>
+            </a>
+            <a asp-controller="Admin" asp-action="Caterers" class="action-link">
+                <div style="display:flex; align-items:center; gap:12px;">
+                    <span class="material-symbols-outlined" style="font-size:18px; color:#1a1a1a;">inventory_2</span>
+                    <div>
+                        <p style="font-family:'Playfair Display',serif; font-size:14px; font-weight:600; color:#1a1a1a; margin:0;">Verify Caterer Docs</p>
+                        <p style="font-family:'Source Serif 4',serif; font-size:11px; font-style:italic; color:#3a3a3a; margin:0;">@pendingCount pending approvals</p>
+                    </div>
+                </div>
+                <span class="material-symbols-outlined" style="font-size:16px; color:#c8c8c8;">chevron_right</span>
+            </a>
+            <a asp-controller="Admin" asp-action="Orders" class="action-link">
+                <div style="display:flex; align-items:center; gap:12px;">
+                    <span class="material-symbols-outlined" style="font-size:18px; color:#1a1a1a;">receipt_long</span>
+                    <div>
+                        <p style="font-family:'Playfair Display',serif; font-size:14px; font-weight:600; color:#1a1a1a; margin:0;">View All Orders</p>
+                        <p style="font-family:'Source Serif 4',serif; font-size:11px; font-style:italic; color:#3a3a3a; margin:0;">@totalOrders total · @deliveredOrders delivered</p>
+                    </div>
+                </div>
+                <span class="material-symbols-outlined" style="font-size:16px; color:#c8c8c8;">chevron_right</span>
+            </a>
+        </div>
+
+        <!-- Approval rate highlight -->
+        <div style="background:#0a0a0a; padding:20px 24px; position:relative; overflow:hidden;">
+            <div style="position:relative; z-index:10;">
+                <div style="font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.15em; text-transform:uppercase; color:#1a1a1a; margin-bottom:6px;">Approval Rate</div>
+                <div style="display:flex; align-items:baseline; gap:8px; margin-bottom:16px;">
+                    <span style="font-family:'Playfair Display',serif; font-size:2.2rem; font-weight:700; color:#f8f6f1;">@(totalCaterers > 0 ? $"{approvedCount * 100 / totalCaterers}%" : "—")</span>
+                    <span style="font-family:'Source Serif 4',serif; font-size:12px; font-style:italic; color:rgba(255,255,255,0.5);">of caterers approved</span>
+                </div>
+                <a asp-controller="Admin" asp-action="Caterers"
+                   style="display:inline-block; padding:8px 16px; background:#1a1a1a; color:#ffffff; text-decoration:none; font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; transition:background .18s;"
+                   onmouseover="this.style.background='#0a0a0a'" onmouseout="this.style.background='#1a1a1a'">View All Caterers</a>
+            </div>
+            <span class="material-symbols-outlined" style="position:absolute; right:-16px; bottom:-16px; font-size:100px; opacity:0.06; color:#f8f6f1; pointer-events:none;">analytics</span>
+        </div>
+    </div>
+</div>
+
+<!-- Google Maps -->
+@if (!string.IsNullOrEmpty(browserApiKey))
+{
+    <div style="background:#ffffff; border:2px solid #0a0a0a; overflow:hidden; margin-bottom:28px;">
+        <div style="padding:14px 24px; border-bottom:2px solid #0a0a0a; display:flex; justify-content:space-between; align-items:center; background:#0a0a0a;">
+            <div style="display:flex; align-items:center; gap:10px;">
+                <span class="material-symbols-outlined" style="font-size:16px; color:#f8f6f1;">map</span>
+                <h3 style="font-family:'Playfair Display',serif; font-size:1rem; font-weight:700; color:#f8f6f1; margin:0;">All Caterers — Map View</h3>
+            </div>
+            <span style="padding:3px 12px; border:1px solid #1a1a1a; color:#1a1a1a; font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase;">@mapCaterers.Count with location</span>
+        </div>
+        <div id="adminMap" style="height:400px; width:100%;"></div>
+    </div>
+}
+
+<!-- Caterer Table -->
+<div style="background:#ffffff; border:2px solid #0a0a0a; overflow:hidden;">
+    <div style="padding:14px 24px; border-bottom:2px solid #0a0a0a; display:flex; justify-content:space-between; align-items:center; background:#0a0a0a;">
+        <div style="display:flex; align-items:center; gap:10px;">
+            <span class="material-symbols-outlined" style="font-size:16px; color:#f8f6f1;">store</span>
+            <h3 style="font-family:'Playfair Display',serif; font-size:1rem; font-weight:700; color:#f8f6f1; margin:0;">Caterer Directory</h3>
+        </div>
+        <span style="padding:3px 12px; border:1px solid #1a1a1a; color:#1a1a1a; font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase;">@totalCaterers caterers</span>
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div style="padding:48px 24px; text-align:center;">
+            <span class="material-symbols-outlined" style="font-size:40px; color:#c8c8c8;">store_mall_directory</span>
+            <p style="font-family:'Source Serif 4',serif; font-size:14px; font-style:italic; color:#3a3a3a; margin-top:10px;">No caterers registered yet.</p>
+        </div>
+    }
+    else
+    {
+        <div style="overflow-x:auto;">
+            <table class="caterer-table" style="width:100%; border-collapse:collapse;">
+                <thead>
+                    <tr style="background:#f0ede6;">
+                        <th style="padding:10px 24px; text-align:left; font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.15em; text-transform:uppercase; color:#3a3a3a; border-bottom:2px solid #0a0a0a;">Business Name</th>
+                        <th style="padding:10px 24px; text-align:left; font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.15em; text-transform:uppercase; color:#3a3a3a; border-bottom:2px solid #0a0a0a;">Address</th>
+                        <th style="padding:10px 24px; text-align:left; font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.15em; text-transform:uppercase; color:#3a3a3a; border-bottom:2px solid #0a0a0a;">Location</th>
+                        <th style="padding:10px 24px; text-align:left; font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.15em; text-transform:uppercase; color:#3a3a3a; border-bottom:2px solid #0a0a0a;">Status</th>
+                        <th style="padding:10px 24px; text-align:left; font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.15em; text-transform:uppercase; color:#3a3a3a; border-bottom:2px solid #0a0a0a;">Joined</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var c in Model)
+                    {
+                        <tr style="border-bottom:1px solid #c8c8c8; transition:background .15s;" onmouseover="this.style.background='#f8f6f1'" onmouseout="this.style.background='transparent'">
+                            <td style="padding:14px 24px;">
+                                <div style="display:flex; align-items:center; gap:12px;">
+                                    <div style="width:32px; height:32px; background:#f0ede6; border:1px solid #c8c8c8; display:flex; align-items:center; justify-content:center; font-family:'Playfair Display',serif; font-weight:700; font-size:13px; color:#3a3a3a; flex-shrink:0;">
+                                        @c.BusinessName[0].ToString().ToUpper()
+                                    </div>
+                                    <span style="font-family:'Playfair Display',serif; font-size:14px; font-weight:600; color:#1a1a1a;">@c.BusinessName</span>
+                                </div>
+                            </td>
+                            <td style="padding:14px 24px; font-family:'Source Serif 4',serif; font-size:13px; font-style:italic; color:#3a3a3a;">@(c.Address ?? "—")</td>
+                            <td style="padding:14px 24px;">
+                                @if (c.Latitude != 0 || c.Longitude != 0)
+                                {
+                                    <span style="padding:2px 10px; border:1px solid #1a1a1a; color:#1a1a1a; font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase;">
+                                        <span class="material-symbols-outlined" style="font-size:10px; vertical-align:middle;">location_on</span> Set
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span style="padding:2px 10px; border:1px solid #c8c8c8; color:#3a3a3a; font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase;">Not Set</span>
+                                }
+                            </td>
+                            <td style="padding:14px 24px;">
+                                @if (c.IsApproved)
+                                {
+                                    <span style="padding:2px 10px; border:1px solid #1a1a1a; color:#1a1a1a; font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase;">Approved</span>
+                                }
+                                else
+                                {
+                                    <span style="padding:2px 10px; border:1px solid #1a1a1a; color:#1a1a1a; font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase;">Pending</span>
+                                }
+                            </td>
+                            <td style="padding:14px 24px; font-family:'Source Serif 4',serif; font-size:12px; font-style:italic; color:#3a3a3a;">
+                                @c.CreatedAt.ToString("dd MMM yyyy")
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@section Scripts {
+@if (!string.IsNullOrEmpty(browserApiKey))
+{
+    <script>
+    const ADMIN_CATERERS = @Html.Raw(mapJson);
+
+    window.initAdminMap = function () {
+        const map = new google.maps.Map(document.getElementById("adminMap"), {
+            center: { lat: 39.9, lng: 32.8 },
+            zoom: 6
+        });
+
+        const bounds = new google.maps.LatLngBounds();
+        let hasMarkers = false;
+
+        ADMIN_CATERERS.forEach(function (c) {
+            const pos = { lat: c.lat, lng: c.lng };
+            const marker = new google.maps.Marker({
+                position: pos,
+                map: map,
+                title: c.name,
+                icon: {
+                    path: google.maps.SymbolPath.BACKWARD_CLOSED_ARROW,
+                    scale: 6,
+                    fillColor: c.approved ? "#1a1a1a" : "#c8c8c8",
+                    fillOpacity: 1,
+                    strokeColor: "#fff",
+                    strokeWeight: 1
+                }
+            });
+
+            const info = new google.maps.InfoWindow({
+                content: `<div style="font-family:'Source Serif 4',Georgia,serif;max-width:200px;padding:4px;">` +
+                         `<strong style="font-family:'Playfair Display',serif;color:#1a1a1a;">${c.name}</strong>` +
+                         (c.desc ? `<br><span style="font-size:.85em;color:#3a3a3a;font-style:italic;">${c.desc}</span>` : '') +
+                         `<br><span style="font-family:'Libre Baskerville',serif;font-size:.75em;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:${c.approved ? '#1a1a1a' : '#1a1a1a'};">` +
+                         (c.approved ? '✓ Approved' : '⏳ Pending') + `</span></div>`
+            });
+
+            marker.addListener("click", function () { info.open(map, marker); });
+            bounds.extend(pos);
+            hasMarkers = true;
+        });
+
+        if (hasMarkers) map.fitBounds(bounds);
+    };
+    </script>
+    <script async defer
+        src="https://maps.googleapis.com/maps/api/js?key=@browserApiKey&callback=initAdminMap">
+    </script>
+}
+}

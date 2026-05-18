@@ -30,6 +30,11 @@ namespace CateringApp.Models.ViewModels
         public string DeliveryAddress { get; set; } = string.Empty;
 
         public CartViewModel Cart { get; set; } = new();
+
+        // Populated when both customer and caterer coordinates are known
+        public double? DistanceKm { get; set; }
+        public string? DurationText { get; set; }
+        public bool IsDistanceWarning { get; set; }
     }
 
     public class ReceiptViewModel

@@ -3,12 +3,13 @@
     ViewData["Title"] = "Sepete Ekle";
 }
 
-<div class="page-header">
+<div class="page-header" style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:12px;">
     <div>
-        <h1 class="page-title">Sepete Ekle</h1>
-        <p class="page-subtitle">Özelleştirme seçeneklerini belirleyin ve sepete ekleyin.</p>
+        <p style="font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.18em; text-transform:uppercase; color:var(--amber); margin:0 0 4px;">Cart</p>
+        <h1 class="page-title" style="font-family:'Playfair Display',serif; margin:0;">Add to Cart</h1>
+        <p class="page-subtitle" style="margin:4px 0 0;">Select customization options and add to cart.</p>
     </div>
-    <a asp-controller="Home" asp-action="Index" class="btn btn-ghost btn-sm">← Menüye Dön</a>
+    <a asp-controller="Home" asp-action="Index" class="btn btn-ghost btn-sm">Back to Menu</a>
 </div>
 
 <div class="add-cart-layout">
@@ -22,8 +23,8 @@
                     <div class="item-desc">@Model.Description</div>
                 }
                 <div class="item-meta">
-                    <span class="badge badge-info">🏪 @Model.CatererName</span>
-                    <span class="item-base-price">Taban Fiyat: ₺@Model.BasePrice.ToString("N2")</span>
+                    <span class="badge badge-info">@Model.CatererName</span>
+                    <span class="item-base-price">Base Price: ₺@Model.BasePrice.ToString("N2")</span>
                 </div>
             </div>
         </div>
@@ -37,7 +38,7 @@
         @if (Model.CustomizationGroups.Any())
         {
             <div class="form-section">
-                <h3 class="section-title">Özelleştirme Seçenekleri</h3>
+                <h3 class="section-title">Customization Options</h3>
                 @foreach (var group in Model.CustomizationGroups)
                 {
                     <div class="customization-group">
@@ -45,11 +46,11 @@
                             <span class="group-name">@group.GroupName</span>
                             @if (group.IsRequired)
                             {
-                                <span class="badge badge-warning">Zorunlu</span>
+                                <span class="badge badge-warning">Required</span>
                             }
                             @if (group.IsMultiSelect)
                             {
-                                <span class="badge badge-info" style="font-size:.7rem;">Çoklu Seçim</span>
+                                <span class="badge badge-info" style="font-size:.7rem;">Multi-select</span>
                             }
                         </div>
                         <div class="group-options">
@@ -75,7 +76,7 @@
                                         @opt.OptionName
                                         @if (opt.IsRemovable)
                                         {
-                                            <span style="color:var(--text-muted); font-size:.75rem;">(çıkarılabilir)</span>
+                                            <span style="color:var(--rule-light); font-size:.75rem;">(removable)</span>
                                         }
                                     </span>
                                     @if (opt.PriceModifier != 0)
@@ -93,11 +94,11 @@
         }
         else
         {
-            <p class="no-options">Bu ürün için özelleştirme seçeneği bulunmuyor.</p>
+            <p class="no-options">No customization options available for this item.</p>
         }
 
         <div class="form-section">
-            <label class="form-label" for="quantity">Adet</label>
+            <label class="form-label" for="quantity">Quantity</label>
             <div class="qty-selector">
                 <button type="button" class="qty-btn" onclick="adjustQty(-1)">−</button>
                 <input type="number" id="quantity" name="quantity" value="1" min="1" max="99"
@@ -107,12 +108,12 @@
         </div>
 
         <div class="price-preview">
-            <span class="price-label">Tahmini Fiyat:</span>
+            <span class="price-label">Estimated Total:</span>
             <span class="price-value" id="pricePreview">₺@Model.BasePrice.ToString("N2")</span>
         </div>
 
         <button type="submit" class="btn btn-primary btn-block btn-lg">
-            🛒 Sepete Ekle
+            Add to Cart
         </button>
     </form>
 </div>
@@ -121,66 +122,63 @@
 <style>
 .add-cart-layout { display: grid; grid-template-columns: 1fr; gap: 1.5rem; max-width: 640px; }
 .item-header { display: flex; gap: 1.25rem; padding: 1.25rem; align-items: flex-start; }
-.item-icon-large { font-size: 3rem; flex-shrink: 0; background: rgba(249,115,22,.1); border-radius: 12px; width: 72px; height: 72px; display: flex; align-items: center; justify-content: center; }
-.item-title { font-size: 1.25rem; font-weight: 700; margin-bottom: .35rem; }
-.item-desc { color: var(--text-secondary); font-size: .9rem; margin-bottom: .6rem; line-height: 1.4; }
+.item-icon-large { font-size: 2rem; flex-shrink: 0; background: var(--paper-warm); border: 1px solid var(--rule-light); width: 64px; height: 64px; display: flex; align-items: center; justify-content: center; color: var(--amber); }
+.item-title { font-family: 'Playfair Display', Georgia, serif; font-size: 1.2rem; font-weight: 700; color: var(--ink); margin-bottom: .35rem; }
+.item-desc { font-family: 'Source Serif 4', Georgia, serif; color: var(--ink-mid); font-size: .9rem; font-style: italic; margin-bottom: .6rem; line-height: 1.5; }
 .item-meta { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
-.item-base-price { font-size: .875rem; color: var(--text-secondary); }
+.item-base-price { font-family: 'Libre Baskerville', serif; font-size: .8rem; font-weight: 700; color: var(--ink-mid); letter-spacing: .04em; text-transform: uppercase; }
 
 .form-card { padding: 1.5rem; }
 .form-section { margin-bottom: 1.5rem; }
-.section-title { font-size: 1rem; font-weight: 600; margin-bottom: 1rem; color: var(--text-primary); }
-.no-options { color: var(--text-secondary); font-size: .9rem; margin-bottom: 1rem; }
+.section-title { font-family: 'Libre Baskerville', serif; font-size: .85rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--ink); margin-bottom: 1rem; padding-bottom: .5rem; border-bottom: 1px solid var(--rule-light); }
+.no-options { font-family: 'Source Serif 4', serif; color: var(--ink-mid); font-size: .9rem; font-style: italic; margin-bottom: 1rem; }
 
 .customization-group { margin-bottom: 1.25rem; }
 .group-header { display: flex; align-items: center; gap: .5rem; margin-bottom: .6rem; }
-.group-name { font-weight: 600; font-size: .9rem; }
+.group-name { font-family: 'Libre Baskerville', serif; font-weight: 700; font-size: .85rem; color: var(--ink); letter-spacing: .04em; }
 .group-options { display: flex; flex-direction: column; gap: .4rem; }
 
 .option-label {
     display: flex; align-items: center; gap: .6rem;
     padding: .6rem .85rem;
-    border: 1px solid var(--border);
-    border-radius: 8px;
+    border: 1px solid var(--rule-light);
     cursor: pointer;
-    transition: all .15s;
-    background: var(--bg-card);
+    transition: border-color .15s, background .15s;
+    background: var(--paper-white);
 }
-.option-label:hover { border-color: var(--accent); background: var(--bg-hover); }
+.option-label:hover { border-color: var(--amber); background: var(--paper-warm); }
 .option-label input { display: none; }
-.option-label input:checked ~ .option-check-mark { background: var(--accent); border-color: var(--accent); }
-.option-label input:checked ~ .option-name { color: var(--text-primary); }
-.option-label:has(input:checked) { border-color: var(--accent); background: rgba(249,115,22,.08); }
+.option-label input:checked ~ .option-check-mark { background: var(--amber); border-color: var(--amber); }
+.option-label input:checked ~ .option-name { color: var(--ink); }
+.option-label:has(input:checked) { border-color: var(--amber); background: rgba(26,26,26,0.08); }
 
 .option-check-mark {
-    width: 16px; height: 16px; border-radius: 50%;
-    border: 2px solid var(--border);
+    width: 14px; height: 14px;
+    border: 2px solid var(--rule-light);
     flex-shrink: 0; transition: all .15s;
 }
-.checkbox-label .option-check-mark { border-radius: 4px; }
+.checkbox-label .option-check-mark { }
 
-.option-name { flex: 1; font-size: .9rem; color: var(--text-secondary); }
-.option-modifier { font-size: .85rem; font-weight: 600; flex-shrink: 0; }
-.option-modifier.positive { color: var(--accent); }
-.option-modifier.negative { color: var(--success); }
+.option-name { flex: 1; font-family: 'Source Serif 4', serif; font-size: .9rem; color: var(--ink-mid); }
+.option-modifier { font-family: 'Libre Baskerville', serif; font-size: .8rem; font-weight: 700; flex-shrink: 0; }
+.option-modifier.positive { color: var(--amber); }
+.option-modifier.negative { color: #3a3a3a; }
 
-.form-label { display: block; font-weight: 600; font-size: .9rem; margin-bottom: .5rem; }
 .qty-selector { display: flex; align-items: center; gap: .5rem; }
-.qty-btn { width: 36px; height: 36px; border: 1px solid var(--border); background: var(--bg-card); color: var(--text-primary); border-radius: 8px; cursor: pointer; font-size: 1.2rem; line-height: 1; }
-.qty-btn:hover { background: var(--bg-hover); border-color: var(--accent); }
-.qty-input-lg { width: 64px; height: 36px; text-align: center; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 8px; color: var(--text-primary); font-size: 1rem; }
+.qty-btn { width: 36px; height: 36px; border: 1px solid var(--ink); background: var(--paper-white); color: var(--ink); cursor: pointer; font-size: 1.2rem; line-height: 1; transition: background .15s; }
+.qty-btn:hover { background: var(--ink); color: var(--paper); }
+.qty-input-lg { width: 64px; height: 36px; text-align: center; background: var(--paper-warm); border: none; border-bottom: 1px solid var(--ink); color: var(--ink); font-family: 'Source Serif 4', serif; font-size: 1rem; outline: none; }
 .qty-input-lg::-webkit-inner-spin-button { -webkit-appearance: none; }
 
 .price-preview {
     display: flex; justify-content: space-between; align-items: center;
     padding: .85rem 1rem;
-    background: rgba(249,115,22,.08);
-    border: 1px solid rgba(249,115,22,.3);
-    border-radius: 8px;
+    background: rgba(26,26,26,0.04);
+    border-left: 3px solid var(--amber);
     margin-bottom: 1rem;
 }
-.price-label { font-weight: 600; color: var(--text-secondary); }
-.price-value { font-size: 1.25rem; font-weight: 700; color: var(--accent); }
+.price-label { font-family: 'Libre Baskerville', serif; font-size: .8rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-mid); }
+.price-value { font-family: 'Playfair Display', serif; font-size: 1.25rem; font-weight: 700; color: var(--amber); }
 .btn-lg { padding: .85rem 1.5rem; font-size: 1rem; }
 .btn-block { display: block; width: 100%; text-align: center; }
 </style>

@@ -1,0 +1,176 @@
+@model CateringApp.Models.ViewModels.ChatViewModel
+@{
+    ViewData["Title"] = $"Chat — {Model.OrderCode}";
+}
+
+@section Styles {
+<style>
+    .chat-wrap { display:flex; flex-direction:column; height:calc(100vh - 220px); min-height:420px; }
+    .chat-messages { flex:1; overflow-y:auto; padding:20px; display:flex; flex-direction:column; gap:12px; background:#faf9f5; border:1px solid #c8c8c8; border-bottom:none; }
+    .msg-bubble { max-width:72%; display:flex; flex-direction:column; gap:3px; }
+    .msg-bubble.self { align-self:flex-end; align-items:flex-end; }
+    .msg-bubble.other { align-self:flex-start; align-items:flex-start; }
+    .msg-text {
+        padding:10px 14px;
+        font-family:'Source Serif 4',serif;
+        font-size:14px;
+        line-height:1.6;
+        word-break:break-word;
+    }
+    .msg-bubble.self  .msg-text { background:#1a1a1a; color:#f8f6f1; }
+    .msg-bubble.other .msg-text { background:#ffffff; color:#1a1a1a; border:1px solid #c8c8c8; }
+    .msg-meta { font-family:'Libre Baskerville',serif; font-size:9px; letter-spacing:0.08em; text-transform:uppercase; color:#c8c8c8; }
+    .chat-input-row { display:flex; border:1px solid #c8c8c8; }
+    .chat-input-row textarea {
+        flex:1; padding:14px 16px;
+        border:none; outline:none; resize:none;
+        font-family:'Source Serif 4',serif; font-size:14px; color:#1a1a1a;
+        background:#ffffff; height:52px; overflow:hidden;
+    }
+    .chat-input-row button {
+        padding:0 20px;
+        background:#1a1a1a; color:#f8f6f1; border:none; cursor:pointer;
+        font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700;
+        letter-spacing:0.12em; text-transform:uppercase;
+        transition:background .15s; white-space:nowrap;
+        display:flex; align-items:center; gap:6px;
+    }
+    .chat-input-row button:hover { background:#0a0a0a; }
+    #connectionStatus { font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; }
+    #connectionStatus.connected    { color:#3a7a3a; }
+    #connectionStatus.disconnected { color:#c8c8c8; }
+    #connectionStatus.connecting   { color:#6a6a6a; }
+</style>
+}
+
+<div style="margin-bottom:20px;">
+    <a asp-controller="Order" asp-action="MyOrders"
+       style="font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:#3a3a3a; text-decoration:none; display:inline-flex; align-items:center; gap:6px;">
+        <span class="material-symbols-outlined" style="font-size:14px;">arrow_back</span>
+        Back to Orders
+    </a>
+</div>
+
+<div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:12px; margin-bottom:20px; border-bottom:3px double #0a0a0a; padding-bottom:14px;">
+    <div>
+        <p style="font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.18em; text-transform:uppercase; color:var(--amber); margin:0 0 4px;">Order Chat</p>
+        <h2 style="font-family:'Playfair Display',serif; font-size:1.6rem; font-weight:700; color:var(--ink); margin:0 0 4px;">@Model.OrderCode</h2>
+        <p style="font-family:'Source Serif 4',serif; font-size:13px; font-style:italic; color:var(--ink-mid); margin:0;">Conversation with <strong>@Model.ChatPartnerName</strong></p>
+    </div>
+    <span id="connectionStatus" class="connecting">
+        <span class="material-symbols-outlined" style="font-size:11px; vertical-align:middle;">radio_button_checked</span>
+        Connecting…
+    </span>
+</div>
+
+<div class="chat-wrap">
+    <div class="chat-messages" id="messageList">
+        @if (!Model.Messages.Any())
+        {
+            <div id="emptyState" style="flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:40px 20px;">
+                <span class="material-symbols-outlined" style="font-size:40px; color:#c8c8c8; margin-bottom:12px;">chat_bubble_outline</span>
+                <p style="font-family:'Source Serif 4',serif; font-size:14px; font-style:italic; color:#c8c8c8;">No messages yet. Start the conversation.</p>
+            </div>
+        }
+        @foreach (var msg in Model.Messages)
+        {
+            var isSelf = msg.SenderId == Model.CurrentUserId;
+            <div class="msg-bubble @(isSelf ? "self" : "other")">
+                @if (!isSelf)
+                {
+                    <span class="msg-meta">@msg.SenderName</span>
+                }
+                <div class="msg-text">@msg.Message</div>
+                <span class="msg-meta">@msg.SentAt.ToString("HH:mm")</span>
+            </div>
+        }
+    </div>
+
+    <div class="chat-input-row">
+        <textarea id="messageInput" placeholder="Type a message…" maxlength="1000"
+                  onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMessage();}"></textarea>
+        <button type="button" onclick="sendMessage()">
+            <span class="material-symbols-outlined" style="font-size:16px;">send</span>
+            Send
+        </button>
+    </div>
+</div>
+
+@section Scripts {
+<script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.7/signalr.min.js"
+        integrity="sha512-7SRCYIJtR6F8ocwW7UxW6wGKqbSyqREDbfCORCbGLatU0iugBLwyOXpzhkPyHIFdBO0K2VHz9NxWT5a5UD4LA=="
+        crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script>
+    var orderId       = @Model.OrderId;
+    var currentUserId = "@Model.CurrentUserId";
+
+    var connection = new signalR.HubConnectionBuilder()
+        .withUrl("/hubs/orderChat")
+        .withAutomaticReconnect()
+        .build();
+
+    var statusEl = document.getElementById("connectionStatus");
+
+    connection.onreconnecting(function() {
+        statusEl.className = "connecting";
+        statusEl.innerHTML = '<span class="material-symbols-outlined" style="font-size:11px;vertical-align:middle;">radio_button_checked</span> Reconnecting…';
+    });
+    connection.onreconnected(function() {
+        statusEl.className = "connected";
+        statusEl.innerHTML = '<span class="material-symbols-outlined" style="font-size:11px;vertical-align:middle;">radio_button_checked</span> Connected';
+        connection.invoke("JoinOrder", orderId);
+    });
+    connection.onclose(function() {
+        statusEl.className = "disconnected";
+        statusEl.innerHTML = '<span class="material-symbols-outlined" style="font-size:11px;vertical-align:middle;">radio_button_unchecked</span> Disconnected';
+    });
+
+    connection.on("ReceiveMessage", function(senderName, message, time, senderId) {
+        var empty = document.getElementById("emptyState");
+        if (empty) empty.remove();
+
+        var isSelf = senderId === currentUserId;
+        var wrap = document.createElement("div");
+        wrap.className = "msg-bubble " + (isSelf ? "self" : "other");
+
+        var html = "";
+        if (!isSelf) html += '<span class="msg-meta">' + escapeHtml(senderName) + '</span>';
+        html += '<div class="msg-text">' + escapeHtml(message) + '</div>';
+        html += '<span class="msg-meta">' + escapeHtml(time) + '</span>';
+        wrap.innerHTML = html;
+
+        var list = document.getElementById("messageList");
+        list.appendChild(wrap);
+        list.scrollTop = list.scrollHeight;
+    });
+
+    function escapeHtml(str) {
+        return str.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+                  .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+    }
+
+    function sendMessage() {
+        var input = document.getElementById("messageInput");
+        var text  = input.value.trim();
+        if (!text || connection.state !== signalR.HubConnectionState.Connected) return;
+        connection.invoke("SendMessage", orderId, text).catch(function(err) { console.error(err); });
+        input.value = "";
+    }
+
+    connection.start().then(function() {
+        statusEl.className = "connected";
+        statusEl.innerHTML = '<span class="material-symbols-outlined" style="font-size:11px;vertical-align:middle;">radio_button_checked</span> Connected';
+        return connection.invoke("JoinOrder", orderId);
+    }).catch(function(err) {
+        statusEl.className = "disconnected";
+        statusEl.innerHTML = '<span class="material-symbols-outlined" style="font-size:11px;vertical-align:middle;">radio_button_unchecked</span> Disconnected';
+        console.error(err);
+    });
+
+    // Scroll to bottom on load
+    (function() {
+        var list = document.getElementById("messageList");
+        list.scrollTop = list.scrollHeight;
+    })();
+</script>
+}

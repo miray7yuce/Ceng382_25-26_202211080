@@ -1,10 +1,13 @@
 using CateringApp.Data;
 using CateringApp.Models.Entities;
+using CateringApp.Models.Settings;
 using CateringApp.Models.ViewModels;
+using CateringApp.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace CateringApp.Controllers
 {
@@ -13,11 +16,19 @@ namespace CateringApp.Controllers
     {
         private readonly AppDbContext _context;
         private readonly UserManager<ApplicationUser> _userManager;
+        private readonly GoogleMapsService _mapsService;
+        private readonly GoogleMapsSettings _mapsSettings;
 
-        public CatererController(AppDbContext context, UserManager<ApplicationUser> userManager)
+        public CatererController(
+            AppDbContext context,
+            UserManager<ApplicationUser> userManager,
+            GoogleMapsService mapsService,
+            IOptions<GoogleMapsSettings> mapsSettings)
         {
             _context = context;
             _userManager = userManager;
+            _mapsService = mapsService;
+            _mapsSettings = mapsSettings.Value;
         }
 
         // GET /Caterer/Dashboard
@@ -31,6 +42,20 @@ namespace CateringApp.Controllers
             if (caterer == null)
                 return RedirectToAction("Setup");
 
+            var orders = await _context.Orders
+                .Where(o => o.CatererId == caterer.Id)
+                .ToListAsync();
+
+            var ratings = await _context.Ratings
+                .Where(r => r.CatererId == caterer.Id && r.MenuItemId == null)
+                .ToListAsync();
+
+            ViewData["BrowserApiKey"]    = _mapsSettings.BrowserApiKey;
+            ViewData["TotalOrders"]      = orders.Count;
+            ViewData["DeliveredOrders"]  = orders.Count(o => o.Status == OrderStatus.Delivered);
+            ViewData["TotalRevenue"]     = orders.Sum(o => o.TotalAmount);
+            ViewData["AverageRating"]    = ratings.Any() ? ratings.Average(r => (double)r.Score) : 0.0;
+            ViewData["RatingCount"]      = ratings.Count;
             return View(caterer);
         }
 
@@ -67,6 +92,21 @@ namespace CateringApp.Controllers
 
             _context.Caterers.Add(caterer);
             await _context.SaveChangesAsync();
+
+            // Geocode the address and store coordinates (non-critical — caterer is created regardless)
+            if (!string.IsNullOrWhiteSpace(model.Address))
+            {
+                var coords = await _mapsService.GeocodeAsync(model.Address);
+                if (coords.HasValue)
+                {
+                    caterer.Latitude = coords.Value.Lat;
+                    caterer.Longitude = coords.Value.Lng;
+                    user!.Latitude = coords.Value.Lat;
+                    user!.Longitude = coords.Value.Lng;
+                    await _context.SaveChangesAsync();
+                    await _userManager.UpdateAsync(user!);
+                }
+            }
 
             return RedirectToAction("Dashboard");
         }
@@ -112,13 +152,18 @@ namespace CateringApp.Controllers
             if (caterer == null)
                 return RedirectToAction("Setup");
 
+            string? imageUrl = null;
+            if (model.Image != null && model.Image.Length > 0)
+                imageUrl = await SaveMenuImageAsync(model.Image);
+
             var menuItem = new MenuItem
             {
                 CatererId = caterer.Id,
                 Name = model.Name,
                 Description = model.Description,
                 BasePrice = model.BasePrice,
-                IsAvailable = model.IsAvailable
+                IsAvailable = model.IsAvailable,
+                ImageUrl = imageUrl
             };
 
             _context.MenuItems.Add(menuItem);
@@ -150,7 +195,8 @@ namespace CateringApp.Controllers
                 Name = item.Name,
                 Description = item.Description,
                 BasePrice = item.BasePrice,
-                IsAvailable = item.IsAvailable
+                IsAvailable = item.IsAvailable,
+                ExistingImageUrl = item.ImageUrl
             };
 
             return View(model);
@@ -181,6 +227,9 @@ namespace CateringApp.Controllers
             item.BasePrice = model.BasePrice;
             item.IsAvailable = model.IsAvailable;
 
+            if (model.Image != null && model.Image.Length > 0)
+                item.ImageUrl = await SaveMenuImageAsync(model.Image);
+
             await _context.SaveChangesAsync();
 
             TempData["Success"] = $"'{item.Name}' güncellendi.";
@@ -209,6 +258,75 @@ namespace CateringApp.Controllers
             }
 
             return RedirectToAction("Menu");
+        }
+
+        // POST /Caterer/UpdateOrderStatus
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> UpdateOrderStatus(int orderId, OrderStatus status)
+        {
+            var user = await _userManager.GetUserAsync(User);
+            var caterer = await _context.Caterers.FirstOrDefaultAsync(c => c.UserId == user!.Id);
+            if (caterer == null) return RedirectToAction("Setup");
+
+            var order = await _context.Orders.FirstOrDefaultAsync(o => o.Id == orderId && o.CatererId == caterer.Id);
+            if (order != null)
+            {
+                order.Status = status;
+                order.UpdatedAt = DateTime.UtcNow;
+                await _context.SaveChangesAsync();
+                TempData["Success"] = $"Order #YY-{orderId:D5} status updated to {status}.";
+            }
+
+            return RedirectToAction("Orders");
+        }
+
+        // GET /Caterer/Orders
+        public async Task<IActionResult> Orders()
+        {
+            var user = await _userManager.GetUserAsync(User);
+            var caterer = await _context.Caterers
+                .FirstOrDefaultAsync(c => c.UserId == user!.Id);
+
+            if (caterer == null) return RedirectToAction("Setup");
+
+            var orders = await _context.Orders
+                .Include(o => o.User)
+                .Include(o => o.OrderItems).ThenInclude(oi => oi.MenuItem)
+                .Where(o => o.CatererId == caterer.Id)
+                .OrderByDescending(o => o.CreatedAt)
+                .ToListAsync();
+
+            return View(orders);
+        }
+
+        // GET /Caterer/Ratings
+        public async Task<IActionResult> Ratings()
+        {
+            var user = await _userManager.GetUserAsync(User);
+            var caterer = await _context.Caterers
+                .Include(c => c.Ratings.OrderByDescending(r => r.CreatedAt))
+                    .ThenInclude(r => r.User)
+                .Include(c => c.Ratings)
+                    .ThenInclude(r => r.Order)
+                .FirstOrDefaultAsync(c => c.UserId == user!.Id);
+
+            if (caterer == null)
+                return RedirectToAction("Setup");
+
+            return View(caterer);
+        }
+
+        private async Task<string> SaveMenuImageAsync(IFormFile file)
+        {
+            var uploadsDir = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "menu");
+            Directory.CreateDirectory(uploadsDir);
+            var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
+            var fileName = $"{Guid.NewGuid()}{ext}";
+            var filePath = Path.Combine(uploadsDir, fileName);
+            using var stream = new FileStream(filePath, FileMode.Create);
+            await file.CopyToAsync(stream);
+            return $"/uploads/menu/{fileName}";
         }
     }
 }

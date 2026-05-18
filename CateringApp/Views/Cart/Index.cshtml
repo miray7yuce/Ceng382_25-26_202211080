@@ -1,227 +1,218 @@
 @model CateringApp.Models.ViewModels.CartViewModel
 @{
-    ViewData["Title"] = "Sepetim";
+    ViewData["Title"] = "My Cart";
 }
 
-<div class="page-header">
+@section Styles {
+<style>
+    .cart-item { background:#f8f6f1; border-top:2px solid #0a0a0a; margin-bottom:0; }
+    .cart-item + .cart-item { border-top:1px solid #c8c8c8; }
+    .cart-item:first-child { border-top:2px solid #0a0a0a; }
+    .qty-box { border:1px solid #0a0a0a; display:inline-flex; align-items:center; background:#f8f6f1; }
+    .qty-btn { background:none; border:none; cursor:pointer; padding:6px 10px; font-size:16px; color:#1a1a1a; line-height:1; }
+    .qty-btn:hover { background:#0a0a0a; color:#f8f6f1; }
+    .qty-input { width:40px; text-align:center; border:none; background:transparent; font-family:'Libre Baskerville',Georgia,serif; font-size:13px; font-weight:700; color:#1a1a1a; }
+    .summary-card { background:#f8f6f1; border:2px solid #0a0a0a; box-shadow:0 2px 6px rgba(10,10,10,0.08); }
+    .option-tag { display:inline-flex; align-items:center; gap:4px; padding:2px 10px; border:1px solid #1a1a1a; border-radius:2px; color:#1a1a1a; font-family:'Libre Baskerville',serif; font-size:9px; letter-spacing:0.1em; text-transform:uppercase; font-weight:700; }
+    .line-item-row { display:flex; justify-content:space-between; align-items:start; gap:8px; padding:6px 0; border-bottom:1px dotted #c8c8c8; }
+    .line-item-row:last-child { border-bottom:none; }
+</style>
+}
+
+<!-- Page Header -->
+<div style="border-bottom:3px double #0a0a0a; padding-bottom:12px; margin-bottom:24px;" class="flex flex-col md:flex-row md:items-end justify-between gap-3">
     <div>
-        <h1 class="page-title">🛒 Sepetim</h1>
-        <p class="page-subtitle">Siparişinizi gözden geçirin ve ödemeye geçin.</p>
+        <div style="font-family:'Libre Baskerville',Georgia,serif; font-size:10px; font-weight:700; letter-spacing:0.18em; text-transform:uppercase; color:#1a1a1a; margin-bottom:4px;">Your Selection</div>
+        <h2 style="font-family:'Playfair Display',Georgia,serif; font-size:1.75rem; font-weight:700; color:#1a1a1a; line-height:1.2;">Your Culinary Cart</h2>
+        <p style="font-family:'Source Serif 4',Georgia,serif; font-size:14px; font-style:italic; color:#3a3a3a; margin-top:4px;">Review your order before proceeding to checkout.</p>
     </div>
     @if (!Model.IsEmpty)
     {
-        <form asp-action="Clear" method="post" onsubmit="return confirm('Sepeti temizlemek istediğinizden emin misiniz?')">
+        <form asp-action="Clear" method="post" onsubmit="return confirm('Clear your entire cart?')">
             @Html.AntiForgeryToken()
-            <button type="submit" class="btn btn-ghost btn-sm">Sepeti Temizle</button>
+            <button type="submit"
+                    style="display:flex; align-items:center; gap:8px; padding:8px 16px; border:1px solid #1a1a1a; color:#1a1a1a; background:transparent; cursor:pointer; font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; transition:background .18s, color .18s;"
+                    onmouseover="this.style.background='#1a1a1a';this.style.color='#f8f6f1'" onmouseout="this.style.background='transparent';this.style.color='#1a1a1a'">
+                <span class="material-symbols-outlined" style="font-size:15px;">delete_sweep</span>
+                Clear Cart
+            </button>
         </form>
     }
 </div>
 
 @if (TempData["CartSuccess"] != null)
 {
-    <div class="alert alert-success">@TempData["CartSuccess"]</div>
+    <div style="margin-bottom:16px; padding:12px 16px; border-left:3px solid #3a3a3a; background:#f8f6f1; display:flex; align-items:center; gap:12px;">
+        <span class="material-symbols-outlined" style="color:#3a3a3a; font-size:18px;">check_circle</span>
+        <span style="font-family:'Source Serif 4',serif; font-size:13px; color:#3a3a3a;">@TempData["CartSuccess"]</span>
+    </div>
 }
 @if (TempData["CartWarning"] != null)
 {
-    <div class="alert alert-warning">@TempData["CartWarning"]</div>
+    <div style="margin-bottom:16px; padding:12px 16px; border-left:3px solid #1a1a1a; background:rgba(26,26,26,0.05); display:flex; align-items:center; gap:12px;">
+        <span class="material-symbols-outlined" style="color:#1a1a1a; font-size:18px;">warning</span>
+        <span style="font-family:'Source Serif 4',serif; font-size:13px; color:#1a1a1a;">@TempData["CartWarning"]</span>
+    </div>
 }
 
 @if (Model.IsEmpty)
 {
-    <div class="card" style="text-align:center; padding:3rem 1rem;">
-        <div style="font-size:4rem; margin-bottom:1rem;">🛒</div>
-        <p style="color:var(--text-secondary); font-size:1.1rem; margin-bottom:1.5rem;">Sepetiniz boş.</p>
-        <a asp-controller="Home" asp-action="Index" class="btn btn-primary">Menüye Git</a>
+    <div style="background:#f8f6f1; border:2px solid #0a0a0a; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:80px 24px; text-align:center;">
+        <span class="material-symbols-outlined" style="font-size:64px; color:#c8c8c8; margin-bottom:16px;">shopping_cart</span>
+        <h3 style="font-family:'Playfair Display',serif; font-size:1.4rem; font-weight:700; color:#1a1a1a; margin-bottom:8px;">Your cart is empty</h3>
+        <p style="font-family:'Source Serif 4',serif; font-size:14px; font-style:italic; color:#3a3a3a; margin-bottom:24px;">Discover premium catering options and add items to begin.</p>
+        <a asp-controller="Home" asp-action="Index"
+           style="display:inline-flex; align-items:center; gap:8px; padding:10px 24px; background:#0a0a0a; color:#f8f6f1; text-decoration:none; font-family:'Libre Baskerville',serif; font-size:11px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; transition:background .18s;"
+           onmouseover="this.style.background='#1a1a1a'" onmouseout="this.style.background='#0a0a0a'">
+            <span class="material-symbols-outlined" style="font-size:15px;">restaurant_menu</span>
+            Browse Caterers
+        </a>
     </div>
 }
 else
 {
-    <div class="cart-layout">
-        <!-- Items -->
-        <div class="cart-items">
-            <div class="card">
-                <div class="card-header">
-                    <span class="card-title">🍴 Sipariş Detayları</span>
-                    <span class="badge badge-info">@Model.TotalItems ürün</span>
-                </div>
-                @foreach (var item in Model.Items)
-                {
-                    <div class="cart-item">
-                        <div class="cart-item-info">
-                            <div class="cart-item-name">@item.MenuItemName</div>
-                            <div class="cart-item-caterer">🏪 @item.CatererName</div>
+    <div class="flex flex-col lg:grid lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Cart Items (8 cols) -->
+        <div class="lg:col-span-8">
+            <!-- Items list header -->
+            <div style="display:flex; justify-content:space-between; padding:8px 20px; background:#0a0a0a;">
+                <span style="font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.15em; text-transform:uppercase; color:#f8f6f1;">Item</span>
+                <span style="font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.15em; text-transform:uppercase; color:#f8f6f1;">Amount</span>
+            </div>
+
+            @foreach (var item in Model.Items)
+            {
+                <div class="cart-item p-5 md:p-6 flex flex-col md:flex-row gap-5 items-start">
+                    <!-- Icon -->
+                    <div style="width:72px; height:72px; background:#e0ddd6; border:1px solid #c8c8c8; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                        <span class="material-symbols-outlined" style="font-size:28px; color:#1a1a1a;">restaurant</span>
+                    </div>
+
+                    <!-- Item info -->
+                    <div class="flex-grow flex flex-col justify-between self-stretch">
+                        <div>
+                            <div class="flex justify-between items-start gap-2">
+                                <h3 style="font-family:'Playfair Display',serif; font-size:16px; font-weight:700; color:#1a1a1a;">@item.MenuItemName</h3>
+                                <span style="font-family:'Libre Baskerville',serif; font-size:14px; font-weight:700; color:#1a1a1a; flex-shrink:0;">₺@item.UnitPrice.ToString("N2")</span>
+                            </div>
+                            <p style="font-family:'Source Serif 4',serif; font-size:12px; font-style:italic; color:#3a3a3a; margin-top:2px; display:flex; align-items:center; gap:4px;">
+                                <span class="material-symbols-outlined" style="font-size:11px;">store</span>
+                                @item.CatererName
+                            </p>
+
                             @if (item.SelectedOptions.Any())
                             {
-                                <div class="cart-item-options">
+                                <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;">
                                     @foreach (var opt in item.SelectedOptions)
                                     {
                                         <span class="option-tag">
+                                            <span class="material-symbols-outlined" style="font-size:10px;">check_circle</span>
                                             @opt.OptionName
                                             @if (opt.PriceModifier != 0)
                                             {
-                                                <span class="option-price">+₺@opt.PriceModifier.ToString("N2")</span>
+                                                <span>+₺@opt.PriceModifier.ToString("N2")</span>
                                             }
                                         </span>
                                     }
                                 </div>
                             }
-                            <div class="cart-item-unit-price">Birim: ₺@item.UnitPrice.ToString("N2")</div>
                         </div>
 
-                        <div class="cart-item-controls">
+                        <!-- Controls row -->
+                        <div style="margin-top:16px; padding-top:12px; border-top:1px solid #c8c8c8; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+                            <!-- Quantity control -->
                             <form asp-action="Update" method="post" class="qty-form">
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="key" value="@item.Key" />
-                                <div class="qty-control">
+                                <div class="qty-box">
                                     <button type="button" class="qty-btn" onclick="changeQty(this, -1)">−</button>
-                                    <input type="number" name="quantity" value="@item.Quantity"
-                                           min="1" max="99" class="qty-input" onchange="this.form.submit()" />
+                                    <input type="number" name="quantity" value="@item.Quantity" min="1" max="99" class="qty-input" onchange="this.form.submit()" />
                                     <button type="button" class="qty-btn" onclick="changeQty(this, 1)">+</button>
                                 </div>
                             </form>
 
-                            <div class="cart-item-subtotal">₺@item.SubTotal.ToString("N2")</div>
+                            <!-- Subtotal -->
+                            <span style="font-family:'Playfair Display',serif; font-size:18px; font-weight:700; color:#1a1a1a;">₺@item.SubTotal.ToString("N2")</span>
 
+                            <!-- Remove button -->
                             <form asp-action="Remove" method="post">
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="key" value="@item.Key" />
-                                <button type="submit" class="btn-remove" title="Kaldır">✕</button>
+                                <button type="submit"
+                                        style="display:flex; align-items:center; gap:4px; background:none; border:none; cursor:pointer; font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:#1a1a1a; transition:opacity .18s;"
+                                        onmouseover="this.style.opacity='.7'" onmouseout="this.style.opacity='1'">
+                                    <span class="material-symbols-outlined" style="font-size:14px;">delete</span>
+                                    Remove
+                                </button>
                             </form>
                         </div>
                     </div>
-                }
-            </div>
+                </div>
+            }
+
+            <!-- Add more CTA -->
+            <a asp-controller="Home" asp-action="Index"
+               style="margin-top:2px; border:2px dashed #c8c8c8; padding:20px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-decoration:none; transition:border-color .18s;"
+               onmouseover="this.style.borderColor='#1a1a1a'" onmouseout="this.style.borderColor='#c8c8c8'">
+                <span class="material-symbols-outlined" style="font-size:28px; color:#1a1a1a; margin-bottom:6px;">restaurant_menu</span>
+                <span style="font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:#3a3a3a;">Browse more items</span>
+            </a>
         </div>
 
-        <!-- Summary -->
-        <div class="cart-summary">
-            <div class="card">
-                <div class="card-header">
-                    <span class="card-title">💰 Sipariş Özeti</span>
-                </div>
-                <div class="summary-rows">
-                    @foreach (var item in Model.Items)
-                    {
-                        <div class="summary-row">
-                            <span class="summary-item-name">@item.MenuItemName × @item.Quantity</span>
-                            <span>₺@item.SubTotal.ToString("N2")</span>
+        <!-- Order Summary Sidebar (4 cols) -->
+        <div class="lg:col-span-4">
+            <aside style="position:sticky; top:96px;">
+                <div class="summary-card p-6">
+                    <h2 style="font-family:'Playfair Display',Georgia,serif; font-size:1.2rem; font-weight:700; color:#1a1a1a; padding-bottom:14px; border-bottom:3px double #0a0a0a; margin-bottom:16px;">Order Summary</h2>
+
+                    <div style="display:flex; flex-direction:column; margin-bottom:16px;">
+                        @foreach (var item in Model.Items)
+                        {
+                            <div class="line-item-row">
+                                <span style="font-family:'Source Serif 4',serif; font-size:13px; color:#3a3a3a; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">@item.MenuItemName <span style="color:#c8c8c8;">×@item.Quantity</span></span>
+                                <span style="font-family:'Libre Baskerville',serif; font-size:12px; font-weight:700; color:#1a1a1a; flex-shrink:0;">₺@item.SubTotal.ToString("N2")</span>
+                            </div>
+                        }
+                    </div>
+
+                    <div style="padding-top:14px; border-top:3px double #0a0a0a; margin-bottom:20px;">
+                        <div style="display:flex; justify-content:space-between; align-items:baseline;">
+                            <span style="font-family:'Libre Baskerville',serif; font-size:11px; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:#1a1a1a;">Total</span>
+                            <span style="font-family:'Playfair Display',serif; font-size:1.4rem; font-weight:700; color:#1a1a1a;">₺@Model.TotalAmount.ToString("N2")</span>
                         </div>
-                    }
-                    <div class="summary-divider"></div>
-                    <div class="summary-row summary-total">
-                        <span>Toplam</span>
-                        <span class="total-price">₺@Model.TotalAmount.ToString("N2")</span>
+                        <p style="font-family:'Source Serif 4',serif; font-size:11px; font-style:italic; color:#c8c8c8; margin-top:2px;">@Model.TotalItems item@(Model.TotalItems != 1 ? "s" : "") in cart</p>
+                    </div>
+
+                    <a asp-controller="Cart" asp-action="Checkout"
+                       style="width:100%; display:flex; align-items:center; justify-content:center; gap:8px; padding:14px; background:#0a0a0a; color:#f8f6f1; text-decoration:none; font-family:'Libre Baskerville',serif; font-size:11px; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; margin-bottom:10px; transition:background .18s;"
+                       onmouseover="this.style.background='#1a1a1a'" onmouseout="this.style.background='#0a0a0a'">
+                        Proceed to Payment
+                        <span class="material-symbols-outlined" style="font-size:17px;">arrow_forward</span>
+                    </a>
+
+                    <a asp-controller="Home" asp-action="Index"
+                       style="width:100%; display:flex; align-items:center; justify-content:center; gap:8px; padding:12px; border:1px solid #c8c8c8; color:#3a3a3a; text-decoration:none; font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; transition:background .18s;"
+                       onmouseover="this.style.background='#f0ede6'" onmouseout="this.style.background='transparent'">
+                        <span class="material-symbols-outlined" style="font-size:15px;">arrow_back</span>
+                        Continue Browsing
+                    </a>
+
+                    <div style="margin-top:14px; display:flex; align-items:center; gap:10px; padding:10px; background:#f8f6f1; border:1px solid #c8c8c8;">
+                        <span class="material-symbols-outlined" style="color:#1a1a1a; font-size:16px; font-variation-settings:'FILL' 1;">verified</span>
+                        <span style="font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:#3a3a3a;">Secured by Yummy-Yey Checkout</span>
                     </div>
                 </div>
-                <div style="padding: 1rem;">
-                    <a asp-controller="Cart" asp-action="Checkout" class="btn btn-primary btn-block">
-                        Ödemeye Geç →
-                    </a>
-                    <a asp-controller="Home" asp-action="Index"
-                       style="display:block; text-align:center; margin-top:.75rem; font-size:.875rem; color:var(--text-secondary);">
-                        ← Alışverişe Devam Et
-                    </a>
-                </div>
-            </div>
+            </aside>
         </div>
     </div>
-}
-
-@section Styles {
-<style>
-.cart-layout {
-    display: grid;
-    grid-template-columns: 1fr 320px;
-    gap: 1.5rem;
-    align-items: start;
-}
-.cart-item {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    padding: 1rem 1.25rem;
-    border-bottom: 1px solid var(--border);
-    gap: 1rem;
-}
-.cart-item:last-child { border-bottom: none; }
-.cart-item-name { font-weight: 600; font-size: 1rem; margin-bottom: .2rem; }
-.cart-item-caterer { font-size: .8rem; color: var(--text-secondary); margin-bottom: .4rem; }
-.cart-item-options { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: .4rem; }
-.option-tag {
-    background: rgba(249,115,22,.12);
-    border: 1px solid rgba(249,115,22,.3);
-    color: var(--accent-light);
-    padding: .15rem .5rem;
-    border-radius: 20px;
-    font-size: .75rem;
-}
-.option-price { color: var(--accent); margin-left: .25rem; }
-.cart-item-unit-price { font-size: .8rem; color: var(--text-muted); }
-.cart-item-controls {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-    flex-shrink: 0;
-}
-.qty-form { display: inline; }
-.qty-control { display: flex; align-items: center; gap: .35rem; }
-.qty-btn {
-    width: 28px; height: 28px;
-    border: 1px solid var(--border);
-    background: var(--bg-card);
-    color: var(--text-primary);
-    border-radius: 6px;
-    cursor: pointer;
-    font-size: 1rem;
-    line-height: 1;
-}
-.qty-btn:hover { background: var(--bg-hover); border-color: var(--accent); }
-.qty-input {
-    width: 48px; height: 28px;
-    text-align: center;
-    background: var(--bg-secondary);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    color: var(--text-primary);
-    font-size: .9rem;
-}
-.qty-input::-webkit-inner-spin-button { -webkit-appearance: none; }
-.cart-item-subtotal { font-weight: 700; color: var(--accent); min-width: 70px; text-align: right; }
-.btn-remove {
-    background: none; border: none;
-    color: var(--danger); cursor: pointer;
-    font-size: 1rem; padding: .25rem;
-    opacity: .7;
-}
-.btn-remove:hover { opacity: 1; }
-
-.summary-rows { padding: .5rem 1.25rem 0; }
-.summary-row {
-    display: flex; justify-content: space-between;
-    padding: .4rem 0; font-size: .9rem; color: var(--text-secondary);
-}
-.summary-item-name { max-width: 160px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.summary-divider { border-top: 1px solid var(--border); margin: .5rem 0; }
-.summary-total { font-weight: 700; font-size: 1rem; color: var(--text-primary); }
-.total-price { color: var(--accent); font-size: 1.1rem; }
-.btn-block { display: block; width: 100%; text-align: center; }
-
-.alert { padding: .75rem 1rem; border-radius: 8px; margin-bottom: 1rem; font-size: .9rem; }
-.alert-success { background: rgba(63,185,80,.15); border: 1px solid rgba(63,185,80,.3); color: #3fb950; }
-.alert-warning { background: rgba(210,153,34,.15); border: 1px solid rgba(210,153,34,.3); color: #d29922; }
-
-@@media (max-width: 768px) {
-    .cart-layout { grid-template-columns: 1fr; }
-    .cart-item { flex-direction: column; }
-}
-</style>
 }
 
 @section Scripts {
 <script>
 function changeQty(btn, delta) {
     var form = btn.closest('.qty-form');
-    var input = form.querySelector('.qty-input');
+    var input = form.querySelector('input[name="quantity"]');
     var val = parseInt(input.value) + delta;
     if (val < 1) val = 1;
     if (val > 99) val = 99;

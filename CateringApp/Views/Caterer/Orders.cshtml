@@ -1,0 +1,192 @@
+@model List<CateringApp.Models.Entities.Order>
+@using CateringApp.Models.Entities
+@{
+    ViewData["Title"] = "Orders";
+}
+
+<div class="page-header" style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:12px; margin-bottom:24px;">
+    <div>
+        <p style="font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.18em; text-transform:uppercase; color:var(--amber); margin:0 0 4px;">Caterer</p>
+        <h2 class="page-title" style="font-family:'Playfair Display',serif; margin:0;">Customer Orders</h2>
+        <p class="page-subtitle" style="margin:4px 0 0;">All orders placed with your business.</p>
+    </div>
+    <div style="display:flex; flex-wrap:wrap; gap:8px;">
+        <span style="display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border:1px solid var(--rule-light); background:var(--paper-white); font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:var(--ink-mid);">
+            <span class="material-symbols-outlined" style="font-size:13px; color:var(--amber);">receipt_long</span>
+            @Model.Count total order@(Model.Count != 1 ? "s" : "")
+        </span>
+        <span style="display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border:1px solid var(--rule-light); background:var(--paper-white); font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; color:var(--ink-mid);">
+            <span class="material-symbols-outlined" style="font-size:13px; color:var(--amber);">payments</span>
+            ₺@Model.Sum(o => o.TotalAmount).ToString("N2") total revenue
+        </span>
+    </div>
+</div>
+
+@if (TempData["Success"] is string successMsg)
+{
+    <div style="margin-bottom:16px; padding:12px 16px; border-left:3px solid #1a1a1a; background:#f0ede6; font-family:'Source Serif 4',serif; font-size:13px; color:#1a1a1a;">
+        <span class="material-symbols-outlined" style="font-size:14px; vertical-align:middle; margin-right:6px;">check_circle</span>@successMsg
+    </div>
+}
+
+@if (!Model.Any())
+{
+    <div class="card" style="max-width:520px; text-align:center; padding:3rem 2rem;">
+        <span class="material-symbols-outlined" style="font-size:56px; color:var(--rule-light); display:block; margin-bottom:16px;">receipt_long</span>
+        <h3 style="font-family:'Playfair Display',serif; font-size:1.25rem; color:var(--ink); margin:0 0 8px;">No orders yet</h3>
+        <p style="font-family:'Source Serif 4',serif; font-size:0.9rem; color:var(--ink-mid); margin:0; font-style:italic;">Orders from customers will appear here once received.</p>
+    </div>
+}
+else
+{
+    <!-- Filter bar -->
+    <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-bottom:16px;">
+        <input id="order-search" type="text" placeholder="Search by customer or order #…"
+               style="flex:1; min-width:200px; padding:7px 12px; border:1px solid var(--rule-light); font-family:'Source Serif 4',serif; font-size:13px; color:var(--ink); background:var(--paper-white);" />
+        <div style="display:flex; flex-wrap:wrap; gap:6px;" id="order-status-filters">
+            <button class="ord-filter active" data-filter="all"
+                    style="padding:6px 14px; border:1px solid var(--ink); background:var(--ink); color:var(--paper); font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; cursor:pointer;">All</button>
+            <button class="ord-filter" data-filter="pending"
+                    style="padding:6px 14px; border:1px solid var(--rule-light); background:transparent; color:var(--ink-mid); font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; cursor:pointer;">Pending</button>
+            <button class="ord-filter" data-filter="confirmed"
+                    style="padding:6px 14px; border:1px solid var(--rule-light); background:transparent; color:var(--ink-mid); font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; cursor:pointer;">Confirmed</button>
+            <button class="ord-filter" data-filter="preparing"
+                    style="padding:6px 14px; border:1px solid var(--rule-light); background:transparent; color:var(--ink-mid); font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; cursor:pointer;">Preparing</button>
+            <button class="ord-filter" data-filter="delivered"
+                    style="padding:6px 14px; border:1px solid var(--rule-light); background:transparent; color:var(--ink-mid); font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; cursor:pointer;">Delivered</button>
+            <button class="ord-filter" data-filter="cancelled"
+                    style="padding:6px 14px; border:1px solid var(--rule-light); background:transparent; color:var(--ink-mid); font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; cursor:pointer;">Cancelled</button>
+        </div>
+        <span id="order-count" style="font-family:'Libre Baskerville',serif; font-size:10px; letter-spacing:0.08em; text-transform:uppercase; color:var(--ink-mid);"></span>
+    </div>
+
+    <div class="card" style="overflow:hidden;">
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:12px 20px; background:var(--ink); border-bottom:2px solid var(--amber);">
+            <div style="display:flex; align-items:center; gap:8px;">
+                <span class="material-symbols-outlined" style="font-size:16px; color:var(--paper);">receipt_long</span>
+                <h3 style="font-family:'Playfair Display',serif; font-size:1rem; font-weight:700; color:var(--paper); margin:0;">All Orders</h3>
+            </div>
+            <span style="font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:var(--amber);">@Model.Count orders</span>
+        </div>
+
+        @foreach (var order in Model)
+        {
+            var (statusBorder, statusColor, statusText) = order.Status switch {
+                OrderStatus.Delivered  => ("var(--amber)", "var(--amber)", "Delivered"),
+                OrderStatus.Confirmed  => ("var(--amber)", "var(--amber)", "Confirmed"),
+                OrderStatus.Preparing  => ("var(--ink-mid)", "var(--ink-mid)", "Preparing"),
+                OrderStatus.Cancelled  => ("var(--ink-mid)", "var(--ink-mid)", "Cancelled"),
+                _                      => ("var(--rule-light)", "var(--ink-mid)", "Pending")
+            };
+            var customerName = order.User?.FullName ?? order.User?.UserName ?? "Customer";
+
+            <div class="order-row"
+                 data-status="@order.Status.ToString().ToLower()"
+                 data-customer="@((order.User?.FullName ?? order.User?.UserName ?? "").ToLower())"
+                 data-id="@order.Id"
+                 style="border-bottom:1px solid var(--rule-light); padding:16px 20px;">
+                <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-start; gap:12px;">
+                    <div style="display:flex; align-items:center; gap:12px;">
+                        <div style="width:38px; height:38px; background:var(--ink); display:flex; align-items:center; justify-content:center; color:var(--paper); font-family:'Libre Baskerville',serif; font-size:14px; font-weight:700; flex-shrink:0;">
+                            @(customerName[0].ToString().ToUpper())
+                        </div>
+                        <div>
+                            <p style="font-family:'Libre Baskerville',serif; font-size:11px; font-weight:700; color:var(--amber); letter-spacing:0.05em; margin:0 0 2px;">#YY-@order.Id.ToString("D5")</p>
+                            <p style="font-family:'Playfair Display',serif; font-size:14px; font-weight:700; color:var(--ink); margin:0 0 2px;">@customerName</p>
+                            <p style="font-family:'Source Serif 4',serif; font-size:12px; color:var(--ink-mid); margin:0;">
+                                @order.OrderItems.Count item@(order.OrderItems.Count != 1 ? "s" : "") · @order.CreatedAt.ToString("dd MMM yyyy HH:mm")
+                            </p>
+                        </div>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+                        <span style="font-family:'Libre Baskerville',serif; font-size:13px; font-weight:700; color:var(--amber);">₺@order.TotalAmount.ToString("N2")</span>
+                        <span style="display:inline-block; padding:2px 8px; border:1px solid @statusBorder; color:@statusColor; font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase;">@statusText</span>
+
+                        <!-- Status update -->
+                        <form asp-controller="Caterer" asp-action="UpdateOrderStatus" method="post" style="display:inline-flex; align-items:center; gap:6px;">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="orderId" value="@order.Id" />
+                            <select name="status"
+                                    style="padding:3px 8px; border:1px solid #c8c8c8; font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.06em; text-transform:uppercase; color:#3a3a3a; background:#ffffff; cursor:pointer;"
+                                    onchange="this.form.submit()">
+                                @if (order.Status == OrderStatus.Pending)   { <option value="0" selected>Pending</option>   } else { <option value="0">Pending</option>   }
+                                @if (order.Status == OrderStatus.Confirmed) { <option value="1" selected>Confirmed</option> } else { <option value="1">Confirmed</option> }
+                                @if (order.Status == OrderStatus.Preparing) { <option value="2" selected>Preparing</option> } else { <option value="2">Preparing</option> }
+                                @if (order.Status == OrderStatus.Delivered) { <option value="3" selected>Delivered</option> } else { <option value="3">Delivered</option> }
+                                @if (order.Status == OrderStatus.Cancelled) { <option value="4" selected>Cancelled</option> } else { <option value="4">Cancelled</option> }
+                            </select>
+                        </form>
+
+                        <a asp-controller="Chat" asp-action="Index" asp-route-orderId="@order.Id"
+                           style="display:inline-flex; align-items:center; gap:4px; padding:4px 10px; border:1px solid #1a1a1a; background:transparent; text-decoration:none; font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:#1a1a1a; transition:background .15s;"
+                           onmouseover="this.style.background='#f0ede6'" onmouseout="this.style.background='transparent'">
+                            <span class="material-symbols-outlined" style="font-size:13px;">chat</span>
+                            Chat with Customer
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Order items summary -->
+                @if (order.OrderItems.Any())
+                {
+                    <div style="margin-top:10px; padding-left:50px;">
+                        @foreach (var item in order.OrderItems)
+                        {
+                            <span style="display:inline-flex; align-items:center; gap:4px; margin-right:10px; font-family:'Source Serif 4',serif; font-size:12px; color:var(--ink-mid);">
+                                <span style="font-weight:700; color:var(--ink);">×@item.Quantity</span>
+                                @(item.MenuItem?.Name ?? "Item")
+                                <span style="color:var(--rule-light);">₺@item.UnitPrice.ToString("N0")</span>
+                            </span>
+                        }
+                    </div>
+                }
+            </div>
+        }
+        <div id="order-empty" style="display:none; padding:2rem; text-align:center; font-family:'Source Serif 4',serif; font-size:14px; color:var(--ink-mid); font-style:italic;">No orders match your filter.</div>
+    </div>
+}
+
+@section Scripts {
+<script>
+(function () {
+    var rows     = Array.from(document.querySelectorAll('.order-row'));
+    var searchEl = document.getElementById('order-search');
+    var countEl  = document.getElementById('order-count');
+    var emptyEl  = document.getElementById('order-empty');
+    var activeFilter = 'all';
+
+    document.querySelectorAll('.ord-filter').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            activeFilter = this.dataset.filter;
+            document.querySelectorAll('.ord-filter').forEach(function (b) {
+                b.style.background = 'transparent';
+                b.style.color      = 'var(--ink-mid)';
+                b.style.border     = '1px solid var(--rule-light)';
+            });
+            this.style.background = 'var(--ink)';
+            this.style.color      = 'var(--paper)';
+            this.style.border     = '1px solid var(--ink)';
+            applyFilter();
+        });
+    });
+
+    if (searchEl) searchEl.addEventListener('input', applyFilter);
+
+    function applyFilter() {
+        var q = searchEl ? searchEl.value.trim().toLowerCase() : '';
+        var visible = 0;
+        rows.forEach(function (row) {
+            var statusMatch   = activeFilter === 'all' || row.dataset.status === activeFilter;
+            var customerMatch = !q || row.dataset.customer.includes(q) || ('#yy-' + row.dataset.id.padStart(5, '0')).includes(q);
+            var show = statusMatch && customerMatch;
+            row.style.display = show ? '' : 'none';
+            if (show) visible++;
+        });
+        if (countEl) countEl.textContent = visible + ' order' + (visible !== 1 ? 's' : '');
+        if (emptyEl) emptyEl.style.display = visible === 0 ? '' : 'none';
+    }
+
+    applyFilter();
+})();
+</script>
+}

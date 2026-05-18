@@ -45,4 +45,11 @@ namespace CateringApp.Models.ViewModels
         [Display(Name = "Beni Hatırla")]
         public bool RememberMe { get; set; }
     }
+
+    public class VerifyCodeViewModel
+    {
+        [Required(ErrorMessage = "Doğrulama kodu zorunludur.")]
+        [RegularExpression(@"^\d{6}$", ErrorMessage = "Geçerli bir 6 haneli kod giriniz.")]
+        public string Code { get; set; } = string.Empty;
+    }
 }

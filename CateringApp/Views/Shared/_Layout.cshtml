@@ -1,180 +1,327 @@
-﻿<!DOCTYPE html>
-<html lang="tr">
+<!DOCTYPE html>
+<html lang="en" style="color-scheme: light;">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] — yummy-yey</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <title>@ViewData["Title"] — Yummy-Yey</title>
+
+    <!-- Google Fonts: editorial newspaper stack -->
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Source+Serif+4:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet"/>
+    <!-- Material Symbols -->
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+
+    <!-- Tailwind CSS Play CDN -->
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        /* ── Monochrome palette mapped to MD3 token names ── */
+                        "primary":                  "#1a1a1a",
+                        "primary-container":        "#e0ddd6",
+                        "primary-fixed":            "#e0ddd6",
+                        "primary-fixed-dim":        "#c8c8c8",
+                        "on-primary":               "#ffffff",
+                        "on-primary-fixed":         "#1a1a1a",
+                        "on-primary-fixed-variant": "#3a3a3a",
+                        "on-primary-container":     "#0a0a0a",
+                        "secondary":                "#6a6a6a",
+                        "secondary-container":      "#f0ede6",
+                        "secondary-fixed":          "#c8c8c8",
+                        "secondary-fixed-dim":      "#b0b0b0",
+                        "on-secondary":             "#ffffff",
+                        "on-secondary-container":   "#1a1a1a",
+                        "on-secondary-fixed":       "#1a1a1a",
+                        "on-secondary-fixed-variant":"#3a3a3a",
+                        "tertiary":                 "#3a3a3a",
+                        "tertiary-container":       "#e0ddd6",
+                        "tertiary-fixed":           "#e0ddd6",
+                        "tertiary-fixed-dim":       "#c8c8c8",
+                        "on-tertiary":              "#ffffff",
+                        "on-tertiary-container":    "#1a1a1a",
+                        "on-tertiary-fixed":        "#1a1a1a",
+                        "on-tertiary-fixed-variant":"#3a3a3a",
+                        "error":                    "#1a1a1a",
+                        "error-container":          "#e0ddd6",
+                        "on-error":                 "#ffffff",
+                        "on-error-container":       "#0a0a0a",
+                        "surface":                  "#f8f6f1",
+                        "surface-dim":              "#f0ede6",
+                        "surface-bright":           "#ffffff",
+                        "surface-container-lowest": "#ffffff",
+                        "surface-container-low":    "#f8f6f1",
+                        "surface-container":        "#f0ede6",
+                        "surface-container-high":   "#e0ddd6",
+                        "surface-container-highest":"#c8c8c8",
+                        "surface-variant":          "#f0ede6",
+                        "on-surface":               "#1a1a1a",
+                        "on-surface-variant":       "#3a3a3a",
+                        "outline":                  "#6a6a6a",
+                        "outline-variant":          "#c8c8c8",
+                        "inverse-surface":          "#0a0a0a",
+                        "inverse-on-surface":       "#f8f6f1",
+                        "inverse-primary":          "#c8c8c8",
+                        "background":               "#f8f6f1",
+                        "on-background":            "#1a1a1a",
+                    },
+                    spacing: {
+                        "sidebar-width":        "280px",
+                        "unit":                 "8px",
+                        "gutter":               "16px",
+                        "container-padding":    "24px",
+                    },
+                    fontFamily: {
+                        "headline-md": ["'Playfair Display'", "Georgia", "serif"],
+                        "body-md":     ["'Source Serif 4'", "Georgia", "serif"],
+                        "label-md":    ["'Libre Baskerville'", "Georgia", "serif"],
+                        "label-sm":    ["'Libre Baskerville'", "Georgia", "serif"],
+                    },
+                    fontSize: {
+                        "headline-md":      ["24px", { lineHeight: "1.3", fontWeight: "600" }],
+                        "label-md":         ["13px", { lineHeight: "1.2", letterSpacing: "0.08em", fontWeight: "700" }],
+                        "label-sm":         ["11px", { lineHeight: "1.2", letterSpacing: "0.1em", fontWeight: "700" }],
+                        "body-md":          ["16px", { lineHeight: "1.6", fontWeight: "400" }],
+                        "display-lg-mobile":["32px", { lineHeight: "1.2", fontWeight: "700" }],
+                    },
+                    borderRadius: {
+                        DEFAULT: "0px",
+                        lg:      "0px",
+                        xl:      "0px",
+                        full:    "0px",
+                    },
+                },
+            },
+        }
+    </script>
+
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <style>
-        .cart-nav-btn {
-            position: relative;
-            font-size: 1.25rem;
-            line-height: 1;
-            padding: .35rem .45rem;
-            border-radius: 8px;
-            color: var(--text-primary);
-            text-decoration: none;
-            transition: background .15s;
-        }
-        .cart-nav-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
-        .cart-badge {
-            position: absolute;
-            top: -4px; right: -6px;
-            background: var(--accent);
-            color: #fff;
-            font-size: .65rem;
-            font-weight: 700;
-            min-width: 18px;
-            height: 18px;
-            border-radius: 9px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 0 4px;
-        }
-    </style>
+    <link rel="stylesheet" href="~/css/bitelink.css" asp-append-version="true" />
+
     @await RenderSectionAsync("Styles", required: false)
 </head>
-<body>
-<div class="app-shell">
+<body class="bg-background text-on-surface min-h-screen" style="background-color:#f8f6f1; color:#1a1a1a; font-family:'Source Serif 4',Georgia,serif;">
 
-    <!-- NAVBAR -->
-    <nav class="navbar">
-        <a class="navbar-brand" asp-controller="Home" asp-action="Index">
-            <div class="brand-icon">🍽</div>
-            yummy-<span class="brand-dot">yey</span>
-        </a>
+@{
+    bool isAuth = User.Identity!.IsAuthenticated;
+    bool isAdmin = User.IsInRole("Admin");
+    bool isCaterer = User.IsInRole("Caterer");
+}
 
-        <ul class="navbar-nav">
-            <li><a class="nav-link" asp-controller="Home" asp-action="Index">Ana Sayfa</a></li>
-            @if (User.IsInRole("Admin"))
-            {
-                <li><a class="nav-link" asp-controller="Admin" asp-action="Index">Admin Panel</a></li>
-            }
-            @if (User.IsInRole("Caterer"))
-            {
-                <li><a class="nav-link" asp-controller="Caterer" asp-action="Dashboard">Dashboard</a></li>
-            }
-        </ul>
+<!-- ═══ SIDEBAR (authenticated only) ═══ -->
+@if (isAuth)
+{
+    <aside class="sidebar fixed left-0 top-0 h-screen hidden lg:flex flex-col z-50" style="width:280px; background:#0a0a0a;">
+        <!-- Masthead brand in sidebar -->
+        <div style="padding:28px 24px 20px; border-bottom:1px solid rgba(255,255,255,0.1);">
+            <div style="display:flex; align-items:center; gap:10px; line-height:1;">
+                <img src="~/images/yummyyey-logo.png" alt="Yummy-Yey" class="masthead-logo-img" style="height:32px;" />
+                <span class="masthead-logo-text" style="font-family:'Cinzel Decorative',Georgia,serif; font-size:18px; font-weight:700; color:#f8f6f1; letter-spacing:0.04em;">Yummy-Yey</span>
+            </div>
+            <div style="font-family:'Libre Baskerville',Georgia,serif; font-size:10px; letter-spacing:0.15em; text-transform:uppercase; color:rgba(245,240,232,0.45); margin-top:4px;">
+                @if (isAdmin) { <text>Admin Portal</text> }
+                else if (isCaterer) { <text>Caterer Portal</text> }
+                else { <text>Premium Catering</text> }
+            </div>
+        </div>
 
-        <div class="navbar-actions">
-            @if (User.Identity!.IsAuthenticated && User.IsInRole("User"))
+        <!-- Navigation links -->
+        <nav class="flex-1 px-2 overflow-y-auto" style="padding-top:12px;">
+            @if (isAdmin)
             {
-                var cartSvc = Context.RequestServices.GetService<CateringApp.Services.CartService>();
-                var cartCount = cartSvc?.GetTotalItems() ?? 0;
-                <a asp-controller="Cart" asp-action="Index" class="cart-nav-btn" title="Sepetim">
-                    🛒
-                    @if (cartCount > 0)
-                    {
-                        <span class="cart-badge">@cartCount</span>
-                    }
+                <a class="sidebar-link flex items-center gap-3 py-3 px-4" asp-controller="Admin" asp-action="Index">
+                    <span class="material-symbols-outlined" style="font-size:20px;">dashboard</span>
+                    <span style="font-family:'Libre Baskerville',serif; font-size:12px; letter-spacing:0.08em; text-transform:uppercase;">Dashboard</span>
+                </a>
+                <a class="sidebar-link flex items-center gap-3 py-3 px-4" asp-controller="Admin" asp-action="Users">
+                    <span class="material-symbols-outlined" style="font-size:20px;">groups</span>
+                    <span style="font-family:'Libre Baskerville',serif; font-size:12px; letter-spacing:0.08em; text-transform:uppercase;">Users</span>
+                </a>
+                <a class="sidebar-link flex items-center gap-3 py-3 px-4" asp-controller="Admin" asp-action="Caterers">
+                    <span class="material-symbols-outlined" style="font-size:20px;">store</span>
+                    <span style="font-family:'Libre Baskerville',serif; font-size:12px; letter-spacing:0.08em; text-transform:uppercase;">Caterers</span>
+                </a>
+                <a class="sidebar-link flex items-center gap-3 py-3 px-4" asp-controller="Admin" asp-action="Orders">
+                    <span class="material-symbols-outlined" style="font-size:20px;">receipt_long</span>
+                    <span style="font-family:'Libre Baskerville',serif; font-size:12px; letter-spacing:0.08em; text-transform:uppercase;">Orders</span>
+                </a>
+                <a class="sidebar-link flex items-center gap-3 py-3 px-4" asp-controller="Admin" asp-action="Logs">
+                    <span class="material-symbols-outlined" style="font-size:20px;">history_edu</span>
+                    <span style="font-family:'Libre Baskerville',serif; font-size:12px; letter-spacing:0.08em; text-transform:uppercase;">Logs</span>
                 </a>
             }
-            @if (User.Identity!.IsAuthenticated)
+            else if (isCaterer)
             {
-                <div class="navbar-avatar" title="@User.Identity.Name">
-                    @User.Identity.Name?[0].ToString().ToUpper()
-                </div>
-                <form asp-controller="Account" asp-action="Logout" method="post" style="display:inline;">
-                    @Html.AntiForgeryToken()
-                    <button type="submit" class="btn btn-ghost btn-sm">Çıkış</button>
-                </form>
+                <a class="sidebar-link flex items-center gap-3 py-3 px-4" asp-controller="Caterer" asp-action="Dashboard">
+                    <span class="material-symbols-outlined" style="font-size:20px;">dashboard</span>
+                    <span style="font-family:'Libre Baskerville',serif; font-size:12px; letter-spacing:0.08em; text-transform:uppercase;">Dashboard</span>
+                </a>
+                <a class="sidebar-link flex items-center gap-3 py-3 px-4" asp-controller="Caterer" asp-action="Menu">
+                    <span class="material-symbols-outlined" style="font-size:20px;">restaurant_menu</span>
+                    <span style="font-family:'Libre Baskerville',serif; font-size:12px; letter-spacing:0.08em; text-transform:uppercase;">My Menu</span>
+                </a>
+                <a class="sidebar-link flex items-center gap-3 py-3 px-4" asp-controller="Caterer" asp-action="Orders">
+                    <span class="material-symbols-outlined" style="font-size:20px;">receipt_long</span>
+                    <span style="font-family:'Libre Baskerville',serif; font-size:12px; letter-spacing:0.08em; text-transform:uppercase;">Orders</span>
+                </a>
+                <a class="sidebar-link flex items-center gap-3 py-3 px-4" asp-controller="Caterer" asp-action="Ratings">
+                    <span class="material-symbols-outlined" style="font-size:20px;">star</span>
+                    <span style="font-family:'Libre Baskerville',serif; font-size:12px; letter-spacing:0.08em; text-transform:uppercase;">Reviews</span>
+                </a>
+                <a class="sidebar-link flex items-center gap-3 py-3 px-4" asp-controller="Caterer" asp-action="Setup">
+                    <span class="material-symbols-outlined" style="font-size:20px;">account_circle</span>
+                    <span style="font-family:'Libre Baskerville',serif; font-size:12px; letter-spacing:0.08em; text-transform:uppercase;">Profile</span>
+                </a>
             }
             else
             {
-                <a class="btn btn-ghost btn-sm" asp-controller="Account" asp-action="Login">Giriş</a>
-                <a class="btn btn-primary btn-sm" asp-controller="Account" asp-action="Register">Kayıt Ol</a>
+                <a class="sidebar-link flex items-center gap-3 py-3 px-4" asp-controller="Home" asp-action="Index">
+                    <span class="material-symbols-outlined" style="font-size:20px;">home</span>
+                    <span style="font-family:'Libre Baskerville',serif; font-size:12px; letter-spacing:0.08em; text-transform:uppercase;">Browse</span>
+                </a>
+                <a class="sidebar-link flex items-center gap-3 py-3 px-4" asp-controller="Cart" asp-action="Index">
+                    <span class="material-symbols-outlined" style="font-size:20px;">shopping_cart</span>
+                    <span style="font-family:'Libre Baskerville',serif; font-size:12px; letter-spacing:0.08em; text-transform:uppercase;">My Cart</span>
+                </a>
+                <a class="sidebar-link flex items-center gap-3 py-3 px-4" asp-controller="Order" asp-action="MyOrders">
+                    <span class="material-symbols-outlined" style="font-size:20px;">receipt_long</span>
+                    <span style="font-family:'Libre Baskerville',serif; font-size:12px; letter-spacing:0.08em; text-transform:uppercase;">My Orders</span>
+                </a>
             }
-        </div>
-    </nav>
+        </nav>
 
-    <div class="main-content">
-        <!-- SIDEBAR -->
-        @if (User.Identity!.IsAuthenticated)
-        {
-            <aside class="sidebar">
-                @if (User.IsInRole("Admin"))
+        <!-- Logout -->
+        <div style="padding:8px; border-top:1px solid rgba(255,255,255,0.1);">
+            <form asp-controller="Account" asp-action="Logout" method="post">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="sidebar-link w-full flex items-center gap-3 py-3 px-4" style="background:none; border:none; cursor:pointer;" onmouseover="this.style.color='#c8c8c8'" onmouseout="this.style.color=''">
+                    <span class="material-symbols-outlined" style="font-size:20px;">logout</span>
+                    <span style="font-family:'Libre Baskerville',serif; font-size:12px; letter-spacing:0.08em; text-transform:uppercase;">Logout</span>
+                </button>
+            </form>
+        </div>
+    </aside>
+}
+
+<!-- ═══ MAIN WRAPPER ═══ -->
+<div class="@(isAuth ? "lg:ml-[280px]" : "") flex flex-col" style="min-height:100dvh;">
+
+    <!-- ── Newspaper Masthead / Top Bar ── -->
+    <header class="sticky top-0 z-40" style="background:#0a0a0a;">
+        <!-- Date + tagline bar -->
+        <div style="border-bottom:1px solid rgba(255,255,255,0.1); padding:5px 24px; display:flex; align-items:center; justify-content:space-between;">
+            <span style="font-family:'Libre Baskerville',serif; font-size:10px; letter-spacing:0.15em; text-transform:uppercase; color:rgba(255,255,255,0.45);">
+                @DateTime.Now.ToString("dddd, MMMM d, yyyy")
+            </span>
+            <span style="font-family:'Libre Baskerville',serif; font-size:10px; letter-spacing:0.12em; text-transform:uppercase; color:rgba(200,200,200,0.75);">
+                Premium Catering Marketplace
+            </span>
+        </div>
+
+        <!-- Main masthead row -->
+        <div style="padding:12px 24px; display:flex; align-items:center; justify-content:space-between; border-bottom:3px double rgba(255,255,255,0.12);">
+            <div class="flex items-center gap-4">
+                @if (isAuth)
                 {
-                    <div class="sidebar-section">
-                        <div class="sidebar-label">Yönetim</div>
-                        <a class="sidebar-link" asp-controller="Admin" asp-action="Index">
-                            <span class="icon">📊</span> Dashboard
-                        </a>
-                        <a class="sidebar-link" asp-controller="Admin" asp-action="Users">
-                            <span class="icon">👥</span> Kullanıcılar
-                        </a>
-                        <a class="sidebar-link" asp-controller="Admin" asp-action="Caterers">
-                            <span class="icon">🏪</span> Caterer'lar
-                        </a>
-                        <a class="sidebar-link" asp-controller="Admin" asp-action="Orders">
-                            <span class="icon">📦</span> Siparişler
-                        </a>
-                        <a class="sidebar-link" asp-controller="Admin" asp-action="Logs">
-                            <span class="icon">📋</span> Loglar
-                        </a>
-                    </div>
+                    <button class="lg:hidden p-1" style="color:rgba(245,240,232,0.6); background:none; border:none; cursor:pointer;">
+                        <span class="material-symbols-outlined">menu</span>
+                    </button>
                 }
-                else if (User.IsInRole("Caterer"))
+                <a asp-controller="Home" asp-action="Index" style="text-decoration:none; display:flex; align-items:center; gap:10px;">
+                    <img src="~/images/yummyyey-logo.png" alt="Yummy-Yey" class="masthead-logo-img" style="height:36px;" />
+                    <span class="masthead-logo-text" style="font-family:'Cinzel Decorative',Georgia,serif; font-size:24px; font-weight:700; color:#f8f6f1; letter-spacing:0.04em; line-height:1;">Yummy-Yey</span>
+                </a>
+            </div>
+
+            <div class="flex items-center gap-3">
+                @if (isAuth && User.IsInRole("User"))
                 {
-                    <div class="sidebar-section">
-                        <div class="sidebar-label">İşletme</div>
-                        <a class="sidebar-link" asp-controller="Caterer" asp-action="Dashboard">
-                            <span class="icon">📊</span> Dashboard
-                        </a>
-                        <a class="sidebar-link" asp-controller="Caterer" asp-action="Menu">
-                            <span class="icon">🍔</span> Menüm
-                        </a>
-                        <a class="sidebar-link" asp-controller="Caterer" asp-action="Orders">
-                            <span class="icon">📦</span> Siparişler
-                        </a>
-                        <a class="sidebar-link" asp-controller="Caterer" asp-action="Ratings">
-                            <span class="icon">⭐</span> Değerlendirmeler
-                        </a>
+                    var cartSvc = Context.RequestServices.GetService<CateringApp.Services.CartService>();
+                    var cartCount = cartSvc?.GetTotalItems() ?? 0;
+                    <a asp-controller="Cart" asp-action="Index" class="relative" title="My Cart" style="color:inherit; text-decoration:none;">
+                        <span class="material-symbols-outlined" style="color:#c8c8c8;">shopping_cart</span>
+                        @if (cartCount > 0)
+                        {
+                            <span class="cart-badge">@cartCount</span>
+                        }
+                    </a>
+                }
+                @if (isAuth)
+                {
+                    <span class="material-symbols-outlined" style="color:#c8c8c8; cursor:pointer;">notifications</span>
+                    <div style="width:32px; height:32px; display:flex; align-items:center; justify-content:center; font-family:'Libre Baskerville',serif; font-size:13px; font-weight:700; background:#1a1a1a; color:#ffffff; cursor:pointer;" title="@User.Identity!.Name">
+                        @User.Identity!.Name?[0].ToString().ToUpper()
                     </div>
                 }
                 else
                 {
-                    <div class="sidebar-section">
-                        <div class="sidebar-label">Hesabım</div>
-                        <a class="sidebar-link" asp-controller="Home" asp-action="Index">
-                            <span class="icon">🏠</span> Ana Sayfa
-                        </a>
-                        <a class="sidebar-link" asp-controller="Home" asp-action="Index">
-                            <span class="icon">🍽</span> Menü
-                        </a>
-                        <a class="sidebar-link" asp-controller="Cart" asp-action="Index">
-                            <span class="icon">🛒</span> Sepetim
-                        </a>
-                    </div>
+                    <a style="font-family:'Libre Baskerville',serif; font-size:11px; letter-spacing:0.1em; text-transform:uppercase; color:rgba(255,255,255,0.65); text-decoration:none; padding:6px 10px;" asp-controller="Account" asp-action="Login">Login</a>
+                    <span style="width:1px; height:16px; background:rgba(255,255,255,0.1); display:inline-block; vertical-align:middle;"></span>
+                    <a style="font-family:'Libre Baskerville',serif; font-size:11px; letter-spacing:0.1em; text-transform:uppercase; background:#1a1a1a; color:#ffffff; padding:7px 16px; text-decoration:none;" asp-controller="Account" asp-action="Register">Sign Up</a>
                 }
+            </div>
+        </div>
+    </header>
 
-                <div class="sidebar-divider"></div>
-                <div class="sidebar-section">
-                    <form asp-controller="Account" asp-action="Logout" method="post">
-                        @Html.AntiForgeryToken()
-                        <button type="submit" class="sidebar-link" style="background:none; border:none; width:100%; text-align:left; cursor:pointer;">
-                            <span class="icon">🚪</span> Çıkış Yap
-                        </button>
-                    </form>
+    <!-- Page content -->
+    <main class="flex-1 p-6">
+        @RenderBody()
+    </main>
+
+    <!-- ── Newspaper Footer ── -->
+    <footer style="background:#0a0a0a; border-top:3px double rgba(255,255,255,0.12);">
+        <!-- Column grid -->
+        <div style="display:grid; grid-template-columns:2fr 1fr 1fr 1fr; gap:32px; padding:40px 32px 28px;">
+            <!-- Brand column -->
+            <div class="footer-logo">
+                <div style="display:flex; align-items:center; gap:10px; margin-bottom:10px;">
+                    <img src="~/images/yummyyey-logo.png" alt="Yummy-Yey" class="masthead-logo-img" style="height:36px;" />
+                    <span class="masthead-logo-text" style="font-family:'Cinzel Decorative',Georgia,serif; font-size:20px; font-weight:700; color:#f8f6f1; letter-spacing:0.04em;">Yummy-Yey</span>
                 </div>
-            </aside>
-        }
-
-        <!-- MAIN -->
-        <main class="page-content">
-            @RenderBody()
-        </main>
-    </div>
-
-    <!-- FOOTER -->
-    <footer>
-        &copy; @DateTime.Now.Year <strong>yummy-yey</strong> — Tüm hakları saklıdır. |
-        <a asp-controller="Home" asp-action="Privacy">Gizlilik</a>
+                <div style="width:40px; border-top:2px solid #c8c8c8; margin-bottom:12px;"></div>
+                <p style="font-family:'Source Serif 4',Georgia,serif; font-size:13px; line-height:1.7; color:rgba(255,255,255,0.5); max-width:220px;">
+                    A premium catering marketplace connecting discerning guests with exceptional culinary artisans.
+                </p>
+            </div>
+            <!-- Platform column -->
+            <div>
+                <div style="font-family:'Libre Baskerville',serif; font-size:10px; letter-spacing:0.18em; text-transform:uppercase; color:#c8c8c8; margin-bottom:12px;">Platform</div>
+                <div style="width:24px; border-top:1px solid rgba(255,255,255,0.12); margin-bottom:14px;"></div>
+                <nav style="display:flex; flex-direction:column; gap:8px;">
+                    <a asp-controller="Home" asp-action="Index" style="font-family:'Source Serif 4',serif; font-size:13px; color:rgba(255,255,255,0.55); text-decoration:none;">Browse Caterers</a>
+                    <a href="#" style="font-family:'Source Serif 4',serif; font-size:13px; color:rgba(255,255,255,0.55); text-decoration:none;">Catering Partnership</a>
+                    <a href="#" style="font-family:'Source Serif 4',serif; font-size:13px; color:rgba(255,255,255,0.55); text-decoration:none;">Help Center</a>
+                </nav>
+            </div>
+            <!-- Legal column -->
+            <div>
+                <div style="font-family:'Libre Baskerville',serif; font-size:10px; letter-spacing:0.18em; text-transform:uppercase; color:#c8c8c8; margin-bottom:12px;">Legal</div>
+                <div style="width:24px; border-top:1px solid rgba(255,255,255,0.12); margin-bottom:14px;"></div>
+                <nav style="display:flex; flex-direction:column; gap:8px;">
+                    <a asp-controller="Home" asp-action="Privacy" style="font-family:'Source Serif 4',serif; font-size:13px; color:rgba(255,255,255,0.55); text-decoration:none;">Privacy Policy</a>
+                    <a href="#" style="font-family:'Source Serif 4',serif; font-size:13px; color:rgba(255,255,255,0.55); text-decoration:none;">Terms of Service</a>
+                </nav>
+            </div>
+            <!-- Contact column -->
+            <div>
+                <div style="font-family:'Libre Baskerville',serif; font-size:10px; letter-spacing:0.18em; text-transform:uppercase; color:#c8c8c8; margin-bottom:12px;">Contact</div>
+                <div style="width:24px; border-top:1px solid rgba(255,255,255,0.12); margin-bottom:14px;"></div>
+                <p style="font-family:'Source Serif 4',serif; font-size:13px; color:rgba(255,255,255,0.55);">hello@yummyyey.com</p>
+            </div>
+        </div>
+        <!-- Copyright bar -->
+        <div style="border-top:1px solid rgba(255,255,255,0.08); padding:14px 32px; display:flex; justify-content:space-between; align-items:center;">
+            <p style="font-family:'Libre Baskerville',serif; font-size:10px; letter-spacing:0.1em; text-transform:uppercase; color:rgba(255,255,255,0.3);">
+                &copy; @DateTime.Now.Year Yummy-Yey. All rights reserved.
+            </p>
+            <p style="font-family:'Libre Baskerville',serif; font-size:10px; letter-spacing:0.1em; color:rgba(255,255,255,0.2);">
+                Est. 2026 &mdash; Elevating Culinary Experiences
+            </p>
+        </div>
     </footer>
 
-</div>
+</div><!-- end main wrapper -->
 
 <script src="~/lib/jquery/dist/jquery.min.js"></script>
 <script src="~/js/site.js" asp-append-version="true"></script>

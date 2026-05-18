@@ -1,0 +1,346 @@
+@model CateringApp.Models.ViewModels.VerifyCodeViewModel
+@{
+    ViewData["Title"] = "Verify Code";
+    Layout = null;
+
+    var maskedEmail     = ViewData["MaskedEmail"]   as string ?? "e-postanıza";
+    var expiresAtStr    = ViewData["ExpiresAt"]      as string ?? "";
+    var sentAtStr       = ViewData["SentAt"]         as string ?? "";
+    var isExpired       = ViewData["Expired"]        != null;
+    var maxAttempts     = ViewData["MaxAttempts"]    != null;
+    var codeResent      = ViewData["CodeResent"]     != null;
+    var tooSoon         = ViewData["ResendTooSoon"]  != null;
+    var isRegistration  = ViewData["IsRegistration"] is true;
+}
+<!DOCTYPE html>
+<html lang="en" style="color-scheme: light;">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Verify Code | Yummy-Yey</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Source+Serif+4:ital,wght@0,300;0,400;0,600;1,400&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script>
+        tailwind.config = {
+            theme: { extend: {
+                colors: {
+                    "primary": "#1a1a1a", "on-primary": "#ffffff",
+                    "error": "#1a1a1a",  "surface-container-lowest": "#ffffff",
+                    "on-surface": "#1a1a1a", "on-surface-variant": "#3a3a3a",
+                    "outline-variant": "#c8c8c8",
+                },
+            }},
+        }
+    </script>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/bitelink.css" asp-append-version="true" />
+    <style>
+        .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+
+        /* Individual digit boxes */
+        .digit-box {
+            width: 46px; height: 58px;
+            text-align: center;
+            font-family: 'Playfair Display', Georgia, serif;
+            font-size: 1.5rem; font-weight: 700;
+            color: #1a1a1a;
+            background: #f8f6f1;
+            border: none;
+            border-bottom: 2px solid #c8c8c8;
+            border-radius: 0;
+            outline: none;
+            transition: border-color .15s;
+            caret-color: #1a1a1a;
+        }
+        .digit-box:focus  { border-bottom: 2px solid #0a0a0a; background: #ffffff; }
+        .digit-box.filled { border-bottom: 2px solid #1a1a1a; }
+
+        /* Resend button */
+        .resend-btn {
+            font-family: 'Libre Baskerville', serif;
+            font-size: 11px; font-weight: 700;
+            letter-spacing: 0.1em; text-transform: uppercase;
+            color: #1a1a1a; text-decoration: underline;
+            background: none; border: none; cursor: pointer;
+            transition: opacity .15s;
+        }
+        .resend-btn:disabled { opacity: 0.35; cursor: default; text-decoration: none; }
+    </style>
+</head>
+<body style="background-color:#f8f6f1; color:#1a1a1a; font-family:'Source Serif 4',Georgia,serif; min-height:100dvh; display:flex; flex-direction:column;">
+
+<main style="flex-grow:1; display:flex; align-items:center; justify-content:center; padding:40px 24px; background:#f8f6f1;">
+    <!-- Dot grid background -->
+    <div style="position:fixed; inset:0; z-index:0; pointer-events:none; background-image:radial-gradient(#c8c8c8 0.5px, transparent 0.5px); background-size:28px 28px; opacity:0.25;"></div>
+
+    <!-- Card -->
+    <div style="position:relative; z-index:10; width:100%; max-width:480px;">
+        <div style="background:#ffffff; border:1px solid rgba(106,106,106,0.35); border-top:3px solid #0a0a0a; padding:44px 44px 40px; box-shadow:0 2px 8px rgba(10,10,10,0.1);">
+
+            <!-- Masthead -->
+            <div class="login-logo" style="text-align:center; margin-bottom:32px; padding-bottom:22px; border-bottom:3px double #0a0a0a;">
+                <div style="display:inline-flex; align-items:center; gap:10px; margin-bottom:6px;">
+                    <img src="~/images/yummyyey-logo.png" alt="Yummy-Yey" class="masthead-logo-img" style="filter:brightness(0);" />
+                    <span class="masthead-logo-text" style="font-family:'Cinzel Decorative',Georgia,serif; font-size:28px; font-weight:700; color:#1a1a1a; letter-spacing:0.04em;">Yummy-Yey</span>
+                </div>
+                <div style="font-family:'Libre Baskerville',Georgia,serif; font-size:9px; font-weight:700; letter-spacing:0.2em; text-transform:uppercase; color:#1a1a1a;">Premium Catering Marketplace</div>
+            </div>
+
+            <!-- Section header -->
+            <div style="margin-bottom:24px;">
+                <div style="font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.18em; text-transform:uppercase; color:#1a1a1a; margin-bottom:4px;">Two-Factor Authentication</div>
+                <h1 style="font-family:'Playfair Display',Georgia,serif; font-size:1.4rem; font-weight:700; color:#1a1a1a; line-height:1.2; margin:0 0 10px;">Verify Your Identity</h1>
+                @if (!isExpired)
+                {
+                    <p style="font-family:'Source Serif 4',Georgia,serif; font-size:13px; font-style:italic; color:#3a3a3a; margin:0; line-height:1.6;">
+                        A 6-digit code was sent to <strong style="font-style:normal; color:#1a1a1a;">@maskedEmail</strong>. Enter it below to continue.
+                    </p>
+                }
+            </div>
+
+            @* ── Code resent success banner ──────────────────────────────── *@
+            @if (codeResent)
+            {
+                <div style="padding:10px 14px; margin-bottom:20px; border-left:3px solid #1a1a1a; background:rgba(26,26,26,0.05); display:flex; align-items:center; gap:10px;">
+                    <span class="material-symbols-outlined" style="font-size:16px; flex-shrink:0;">mark_email_read</span>
+                    <span style="font-family:'Source Serif 4',serif; font-size:13px; color:#1a1a1a;">New code sent to <strong>@maskedEmail</strong>. Check your inbox.</span>
+                </div>
+            }
+
+            @* ── Resend too soon warning ─────────────────────────────────── *@
+            @if (tooSoon)
+            {
+                <div style="padding:10px 14px; margin-bottom:20px; border-left:3px solid #6a6a6a; background:rgba(26,26,26,0.04); display:flex; align-items:center; gap:10px;">
+                    <span class="material-symbols-outlined" style="font-size:16px; flex-shrink:0; color:#6a6a6a;">schedule</span>
+                    <span style="font-family:'Source Serif 4',serif; font-size:13px; color:#3a3a3a;">Please wait before requesting a new code.</span>
+                </div>
+            }
+
+            @* ── Expired state ──────────────────────────────────────────── *@
+            @if (isExpired)
+            {
+                <div style="padding:14px 16px; margin-bottom:20px; border:1px solid #c8c8c8; background:#f8f6f1; text-align:center;">
+                    <span class="material-symbols-outlined" style="font-size:28px; color:#6a6a6a; display:block; margin-bottom:8px;">timer_off</span>
+                    <p style="font-family:'Playfair Display',serif; font-size:15px; font-weight:700; color:#1a1a1a; margin:0 0 6px;">Code Expired</p>
+                    <p style="font-family:'Source Serif 4',serif; font-size:13px; font-style:italic; color:#3a3a3a; margin:0 0 16px;">Your verification code has expired. Request a new one.</p>
+                    <form asp-action="ResendCode" method="post">
+                        @Html.AntiForgeryToken()
+                        <button type="submit"
+                                style="padding:10px 28px; background:#0a0a0a; color:#f8f6f1; border:none; cursor:pointer; font-family:'Libre Baskerville',serif; font-size:11px; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; transition:background .18s;"
+                                onmouseover="this.style.background='#1a1a1a'" onmouseout="this.style.background='#0a0a0a'">
+                            Send New Code
+                        </button>
+                    </form>
+                </div>
+            }
+
+            @* ── Verification form (hidden when expired) ─────────────────── *@
+            @if (!isExpired)
+            {
+                @* Validation errors *@
+                @if (ViewData.ModelState.ErrorCount > 0)
+                {
+                    <div style="padding:10px 14px; margin-bottom:20px; border-left:3px solid #1a1a1a; background:rgba(26,26,26,0.05);">
+                        <div asp-validation-summary="ModelOnly" style="font-family:'Source Serif 4',serif; font-size:13px; color:#1a1a1a;"></div>
+                    </div>
+                }
+
+                <form id="verifyForm" asp-action="VerifyCode" method="post" style="display:flex; flex-direction:column; gap:20px;">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="Code" id="codeCollected" />
+
+                    <!-- 6 digit boxes -->
+                    <div>
+                        <label style="display:block; font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:#3a3a3a; margin-bottom:14px;">Verification Code</label>
+                        <div style="display:flex; gap:10px; justify-content:center;" id="digitRow">
+                            <input type="text" class="digit-box" maxlength="1" inputmode="numeric" pattern="\d" autocomplete="one-time-code" />
+                            <input type="text" class="digit-box" maxlength="1" inputmode="numeric" pattern="\d" />
+                            <input type="text" class="digit-box" maxlength="1" inputmode="numeric" pattern="\d" />
+                            <input type="text" class="digit-box" maxlength="1" inputmode="numeric" pattern="\d" />
+                            <input type="text" class="digit-box" maxlength="1" inputmode="numeric" pattern="\d" />
+                            <input type="text" class="digit-box" maxlength="1" inputmode="numeric" pattern="\d" />
+                        </div>
+                    </div>
+
+                    <!-- Expiry countdown -->
+                    <div style="text-align:center;">
+                        <span style="font-family:'Source Serif 4',serif; font-size:11px; font-style:italic; color:#6a6a6a;">
+                            Code expires in <span id="expiryTimer" style="font-family:'Libre Baskerville',serif; font-weight:700; color:#1a1a1a; font-style:normal;">--:--</span>
+                        </span>
+                    </div>
+
+                    <button type="submit" id="verifyBtn"
+                            style="width:100%; padding:14px; background:#0a0a0a; color:#f8f6f1; border:none; cursor:pointer; font-family:'Libre Baskerville',serif; font-size:12px; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; transition:background .18s; opacity:0.45;"
+                            disabled
+                            onmouseover="if(!this.disabled)this.style.background='#1a1a1a'" onmouseout="this.style.background='#0a0a0a'">
+                        @(isRegistration ? "Verify &amp; Create Account" : "Verify &amp; Sign In")
+                    </button>
+                </form>
+
+                <!-- Resend section -->
+                <div style="margin-top:20px; padding-top:18px; border-top:1px solid #c8c8c8; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                    <span style="font-family:'Source Serif 4',serif; font-size:12px; font-style:italic; color:#3a3a3a;">Didn't receive it?</span>
+                    <form asp-action="ResendCode" method="post" style="display:inline;">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" id="resendBtn" class="resend-btn" disabled>
+                            Resend Code <span id="resendTimer" style="font-family:'Source Serif 4',serif; font-weight:400; font-style:italic; letter-spacing:0; text-transform:none;"></span>
+                        </button>
+                    </form>
+                </div>
+
+                @if (maxAttempts)
+                {
+                    <div style="margin-top:12px; padding:10px 14px; border-left:3px solid #6a6a6a; background:rgba(26,26,26,0.04);">
+                        <p style="font-family:'Source Serif 4',serif; font-size:13px; color:#3a3a3a; margin:0;">
+                            Too many failed attempts. Use the <strong>Resend Code</strong> button above to get a new code.
+                        </p>
+                    </div>
+                }
+            }
+
+            <!-- Back to login / register -->
+            <div style="margin-top:24px; text-align:center; padding-top:20px; border-top:1px solid #c8c8c8;">
+                @if (isRegistration)
+                {
+                    <a asp-controller="Account" asp-action="Register"
+                       style="font-family:'Source Serif 4',serif; font-size:12px; font-style:italic; color:#3a3a3a; text-decoration:none; display:inline-flex; align-items:center; gap:6px;">
+                        <span class="material-symbols-outlined" style="font-size:14px;">arrow_back</span>
+                        Back to Register
+                    </a>
+                }
+                else
+                {
+                    <a asp-controller="Account" asp-action="Login"
+                       style="font-family:'Source Serif 4',serif; font-size:12px; font-style:italic; color:#3a3a3a; text-decoration:none; display:inline-flex; align-items:center; gap:6px;">
+                        <span class="material-symbols-outlined" style="font-size:14px;">arrow_back</span>
+                        Back to Login
+                    </a>
+                }
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- Footer -->
+<footer style="background:#0a0a0a; border-top:3px double rgba(255,255,255,0.15); padding:16px 24px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px;">
+    <div style="display:flex; align-items:center; gap:8px;">
+        <img src="~/images/yummyyey-logo.png" alt="Yummy-Yey" class="masthead-logo-img" style="height:24px;" />
+        <span class="masthead-logo-text" style="font-family:'Cinzel Decorative',Georgia,serif; font-size:15px; font-weight:700; color:#f8f6f1; letter-spacing:0.04em;">Yummy-Yey</span>
+    </div>
+    <div style="display:flex; flex-wrap:wrap; gap:20px;">
+        <a href="#" style="font-family:'Source Serif 4',serif; font-size:11px; font-style:italic; color:rgba(255,255,255,0.5); text-decoration:none;">Privacy Policy</a>
+        <a href="#" style="font-family:'Source Serif 4',serif; font-size:11px; font-style:italic; color:rgba(255,255,255,0.5); text-decoration:none;">Terms of Service</a>
+    </div>
+    <p style="font-family:'Libre Baskerville',serif; font-size:9px; letter-spacing:0.1em; text-transform:uppercase; color:rgba(255,255,255,0.3);">© @DateTime.Now.Year Yummy-Yey.</p>
+</footer>
+
+<script>
+(function () {
+    // ── Digit boxes ───────────────────────────────────────────────────────
+    var boxes       = Array.from(document.querySelectorAll('.digit-box'));
+    var codeHidden  = document.getElementById('codeCollected');
+    var verifyBtn   = document.getElementById('verifyBtn');
+
+    function syncCode() {
+        var val = boxes.map(function (b) { return b.value; }).join('');
+        codeHidden.value = val;
+        var complete = val.length === 6 && /^\d{6}$/.test(val);
+        verifyBtn.disabled = !complete;
+        verifyBtn.style.opacity = complete ? '1' : '0.45';
+    }
+
+    boxes.forEach(function (box, idx) {
+        box.addEventListener('input', function () {
+            // Keep only last digit (handles paste via single char)
+            var v = box.value.replace(/\D/g, '').slice(-1);
+            box.value = v;
+            box.classList.toggle('filled', v !== '');
+            if (v && idx < boxes.length - 1) boxes[idx + 1].focus();
+            syncCode();
+        });
+
+        box.addEventListener('keydown', function (e) {
+            if (e.key === 'Backspace' && !box.value && idx > 0) {
+                boxes[idx - 1].focus();
+                boxes[idx - 1].value = '';
+                boxes[idx - 1].classList.remove('filled');
+                syncCode();
+            }
+            // Arrow key navigation
+            if (e.key === 'ArrowLeft'  && idx > 0)              { e.preventDefault(); boxes[idx - 1].focus(); }
+            if (e.key === 'ArrowRight' && idx < boxes.length-1) { e.preventDefault(); boxes[idx + 1].focus(); }
+        });
+
+        box.addEventListener('paste', function (e) {
+            e.preventDefault();
+            var pasted = (e.clipboardData || window.clipboardData).getData('text').replace(/\D/g, '').slice(0, 6);
+            pasted.split('').forEach(function (ch, i) {
+                if (boxes[idx + i]) {
+                    boxes[idx + i].value = ch;
+                    boxes[idx + i].classList.add('filled');
+                }
+            });
+            var nextEmpty = idx + pasted.length;
+            if (nextEmpty < boxes.length) boxes[nextEmpty].focus();
+            else boxes[boxes.length - 1].focus();
+            syncCode();
+        });
+    });
+
+    // Collect code into hidden field before submit (safety net)
+    var form = document.getElementById('verifyForm');
+    if (form) {
+        form.addEventListener('submit', syncCode);
+    }
+
+    // Focus first box on load
+    if (boxes.length) boxes[0].focus();
+
+    // ── Expiry countdown ─────────────────────────────────────────────────
+    var expiresAt   = new Date('@Html.Raw(expiresAtStr)');
+    var timerEl     = document.getElementById('expiryTimer');
+
+    function tickExpiry() {
+        var diff = Math.max(0, Math.floor((expiresAt - Date.now()) / 1000));
+        var m = Math.floor(diff / 60);
+        var s = diff % 60;
+        if (timerEl) timerEl.textContent = m + ':' + String(s).padStart(2, '0');
+        if (diff === 0) {
+            // Disable the form gracefully without a page reload
+            if (verifyBtn)  { verifyBtn.disabled = true;  verifyBtn.style.opacity = '0.3'; }
+            if (timerEl)    { timerEl.style.color = '#6a6a6a'; }
+            var notice = document.createElement('p');
+            notice.style.cssText = 'font-family:\'Source Serif 4\',serif;font-size:13px;font-style:italic;color:#6a6a6a;text-align:center;margin-top:8px;';
+            notice.textContent   = 'Code expired. Please request a new one.';
+            if (form) form.after(notice);
+        }
+    }
+    tickExpiry();
+    setInterval(tickExpiry, 1000);
+
+    // ── Resend cooldown ──────────────────────────────────────────────────
+    var sentAt      = new Date('@Html.Raw(sentAtStr)');
+    var resendBtn   = document.getElementById('resendBtn');
+    var resendTimer = document.getElementById('resendTimer');
+    var COOLDOWN    = 60;
+
+    function tickResend() {
+        var elapsed   = Math.floor((Date.now() - sentAt) / 1000);
+        var remaining = Math.max(0, COOLDOWN - elapsed);
+        if (resendBtn) {
+            if (remaining > 0) {
+                resendBtn.disabled      = true;
+                resendTimer.textContent = '(' + remaining + 's)';
+            } else {
+                resendBtn.disabled      = false;
+                resendTimer.textContent = '';
+            }
+        }
+    }
+    tickResend();
+    setInterval(tickResend, 1000);
+})();
+</script>
+</body>
+</html>

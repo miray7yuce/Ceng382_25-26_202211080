@@ -1,0 +1,150 @@
+@model List<CateringApp.Models.Entities.Log>
+@{
+    ViewData["Title"] = "System Logs";
+    var level  = ViewData["Level"]  as string ?? "";
+    var action = ViewData["Action"] as string ?? "";
+    var search = ViewData["Search"] as string ?? "";
+    var page   = (int)(ViewData["Page"]       ?? 1);
+    var total  = (int)(ViewData["Total"]      ?? 0);
+    var pages  = (int)(ViewData["TotalPages"] ?? 1);
+    var levels = new[] { "Info", "Warning", "Error" };
+}
+
+@section Styles {
+<style>
+    .log-table tbody tr:hover td { background:#f8f6f1 !important; }
+    .level-badge { padding:2px 8px; font-family:'Libre Baskerville',serif; font-size:8px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; border:1px solid; }
+    .level-info    { border-color:#1a1a1a; color:#1a1a1a; }
+    .level-warning { border-color:#3a3a3a; color:#3a3a3a; background:#f0ede6; }
+    .level-error   { border-color:#1a1a1a; color:#f8f6f1; background:#1a1a1a; }
+</style>
+}
+
+<div style="border-bottom:3px double #0a0a0a; padding-bottom:14px; margin-bottom:28px; display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+    <div>
+        <div style="font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.18em; text-transform:uppercase; color:#6a6a6a; margin-bottom:4px;">Admin Panel</div>
+        <h2 style="font-family:'Playfair Display',serif; font-size:1.75rem; font-weight:700; color:#1a1a1a; line-height:1.2; margin:0;">System Logs</h2>
+    </div>
+    <div style="display:flex; align-items:center; gap:12px;">
+        <span style="font-family:'Source Serif 4',serif; font-size:13px; font-style:italic; color:#6a6a6a;">@total total entries</span>
+        <a asp-controller="Admin" asp-action="Index"
+           style="display:flex; align-items:center; gap:6px; padding:8px 16px; border:1px solid #c8c8c8; color:#3a3a3a; text-decoration:none; font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; transition:background .18s;"
+           onmouseover="this.style.background='#f0ede6'" onmouseout="this.style.background='transparent'">
+            <span class="material-symbols-outlined" style="font-size:14px;">arrow_back</span>Dashboard
+        </a>
+    </div>
+</div>
+
+<!-- Filters -->
+<form method="get" style="display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; margin-bottom:20px;">
+    <div style="flex:1; min-width:180px;">
+        <input type="text" name="search" value="@search" placeholder="Search details…"
+               style="width:100%; padding:8px 12px; border:1px solid #c8c8c8; font-family:'Source Serif 4',serif; font-size:14px; outline:none; box-sizing:border-box;" />
+    </div>
+    <div style="flex:1; min-width:160px;">
+        <input type="text" name="action" value="@action" placeholder="Filter by action…"
+               style="width:100%; padding:8px 12px; border:1px solid #c8c8c8; font-family:'Source Serif 4',serif; font-size:14px; outline:none; box-sizing:border-box;" />
+    </div>
+    <div>
+        <select name="level" style="padding:8px 12px; border:1px solid #c8c8c8; font-family:'Libre Baskerville',serif; font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; outline:none; background:#fff; cursor:pointer;">
+            <option value="" selected="@(string.IsNullOrEmpty(level))">All Levels</option>
+            @foreach (var lv in levels)
+            {
+                <option value="@lv" selected="@(level == lv)">@lv</option>
+            }
+        </select>
+    </div>
+    <button type="submit"
+            style="padding:8px 20px; background:#1a1a1a; color:#f8f6f1; border:none; cursor:pointer; font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase;">Filter</button>
+    @if (!string.IsNullOrWhiteSpace(search) || !string.IsNullOrWhiteSpace(action) || !string.IsNullOrWhiteSpace(level))
+    {
+        <a href="@Url.Action("Logs")"
+           style="padding:8px 16px; border:1px solid #c8c8c8; color:#3a3a3a; text-decoration:none; font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase;">Clear</a>
+    }
+</form>
+
+<div style="background:#fff; border:2px solid #0a0a0a; overflow:hidden; margin-bottom:20px;">
+    <div style="padding:12px 24px; border-bottom:2px solid #0a0a0a; background:#0a0a0a; display:flex; justify-content:space-between; align-items:center;">
+        <span style="font-family:'Playfair Display',serif; font-size:1rem; font-weight:700; color:#f8f6f1;">Activity Log</span>
+        <span style="font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:#c8c8c8;">Page @(page) of @(pages)</span>
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div style="padding:48px; text-align:center;">
+            <span class="material-symbols-outlined" style="font-size:40px; color:#c8c8c8;">history_edu</span>
+            <p style="font-family:'Source Serif 4',serif; font-size:14px; font-style:italic; color:#3a3a3a; margin-top:12px;">No log entries found.</p>
+        </div>
+    }
+    else
+    {
+        <div style="overflow-x:auto;">
+            <table class="log-table" style="width:100%; border-collapse:collapse;">
+                <thead>
+                    <tr style="background:#f0ede6;">
+                        <th style="padding:10px 16px; text-align:left; font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.14em; text-transform:uppercase; color:#3a3a3a; border-bottom:2px solid #0a0a0a; white-space:nowrap;">Date</th>
+                        <th style="padding:10px 16px; text-align:left; font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.14em; text-transform:uppercase; color:#3a3a3a; border-bottom:2px solid #0a0a0a;">Level</th>
+                        <th style="padding:10px 16px; text-align:left; font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.14em; text-transform:uppercase; color:#3a3a3a; border-bottom:2px solid #0a0a0a;">Action</th>
+                        <th style="padding:10px 16px; text-align:left; font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.14em; text-transform:uppercase; color:#3a3a3a; border-bottom:2px solid #0a0a0a;">Details</th>
+                        <th style="padding:10px 16px; text-align:left; font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.14em; text-transform:uppercase; color:#3a3a3a; border-bottom:2px solid #0a0a0a;">User ID</th>
+                        <th style="padding:10px 16px; text-align:left; font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.14em; text-transform:uppercase; color:#3a3a3a; border-bottom:2px solid #0a0a0a; white-space:nowrap;">IP</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var l in Model)
+                    {
+                        var badgeClass = l.Level?.ToLower() switch {
+                            "warning" => "level-warning",
+                            "error"   => "level-error",
+                            _         => "level-info"
+                        };
+                        <tr style="border-bottom:1px solid #e8e8e8;">
+                            <td style="padding:10px 16px; font-family:'Source Serif 4',serif; font-size:12px; font-style:italic; color:#6a6a6a; white-space:nowrap;">@l.CreatedAt.ToString("dd MMM yy HH:mm")</td>
+                            <td style="padding:10px 16px;">
+                                <span class="level-badge @badgeClass">@(l.Level ?? "Info")</span>
+                            </td>
+                            <td style="padding:10px 16px; font-family:'Libre Baskerville',serif; font-size:12px; font-weight:700; color:#1a1a1a; white-space:nowrap;">@l.Action</td>
+                            <td style="padding:10px 16px; font-family:'Source Serif 4',serif; font-size:13px; color:#3a3a3a; max-width:320px;">@(l.Details ?? "—")</td>
+                            <td style="padding:10px 16px; font-family:'Source Serif 4',serif; font-size:11px; color:#c8c8c8; max-width:140px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">@(l.UserId?.Substring(0, Math.Min(8, l.UserId?.Length ?? 0)) + "…" ?? "—")</td>
+                            <td style="padding:10px 16px; font-family:'Source Serif 4',serif; font-size:12px; color:#6a6a6a;">@(l.IpAddress ?? "—")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+<!-- Pagination -->
+@if (pages > 1)
+{
+    <div style="display:flex; justify-content:center; align-items:center; gap:6px; flex-wrap:wrap;">
+        @if (page > 1)
+        {
+            <a href="@Url.Action("Logs", new { level, action, search, page = page - 1 })"
+               style="padding:7px 14px; border:1px solid #c8c8c8; color:#3a3a3a; text-decoration:none; font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; transition:background .18s;"
+               onmouseover="this.style.background='#f0ede6'" onmouseout="this.style.background='transparent'">
+                <span class="material-symbols-outlined" style="font-size:13px; vertical-align:middle;">chevron_left</span>Prev
+            </a>
+        }
+        @{
+            int start = Math.Max(1, page - 2);
+            int end   = Math.Min(pages, page + 2);
+        }
+        @for (int p = start; p <= end; p++)
+        {
+            bool isCurrent = p == page;
+            <a href="@Url.Action("Logs", new { level, action, search, page = p })"
+               style="padding:7px 13px; border:1px solid @(isCurrent ? "#1a1a1a" : "#c8c8c8"); background:@(isCurrent ? "#1a1a1a" : "#fff"); color:@(isCurrent ? "#f8f6f1" : "#3a3a3a"); text-decoration:none; font-family:'Libre Baskerville',serif; font-size:11px; font-weight:700; letter-spacing:0.06em; min-width:38px; text-align:center; transition:background .18s;"
+               onmouseover="@(isCurrent ? "" : "this.style.background='#f0ede6'")" onmouseout="@(isCurrent ? "" : "this.style.background='#fff'")">@p</a>
+        }
+        @if (page < pages)
+        {
+            <a href="@Url.Action("Logs", new { level, action, search, page = page + 1 })"
+               style="padding:7px 14px; border:1px solid #c8c8c8; color:#3a3a3a; text-decoration:none; font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.08em; text-transform:uppercase; transition:background .18s;"
+               onmouseover="this.style.background='#f0ede6'" onmouseout="this.style.background='transparent'">
+                Next<span class="material-symbols-outlined" style="font-size:13px; vertical-align:middle;">chevron_right</span>
+            </a>
+        }
+    </div>
+}

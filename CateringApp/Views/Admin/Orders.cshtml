@@ -1,0 +1,103 @@
+@model List<CateringApp.Models.Entities.Order>
+@using CateringApp.Models.Entities
+@{
+    ViewData["Title"] = "All Orders";
+    var status = ViewData["Status"] as string ?? "";
+    var search = ViewData["Search"] as string ?? "";
+    var statuses = Enum.GetNames<OrderStatus>();
+}
+
+@section Styles {
+<style>
+    .orders-table tbody tr:hover td { background:#f8f6f1 !important; }
+    .status-badge { padding:2px 10px; font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; border:1px solid; }
+</style>
+}
+
+<div style="border-bottom:3px double #0a0a0a; padding-bottom:14px; margin-bottom:28px; display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+    <div>
+        <div style="font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.18em; text-transform:uppercase; color:#6a6a6a; margin-bottom:4px;">Admin Panel</div>
+        <h2 style="font-family:'Playfair Display',serif; font-size:1.75rem; font-weight:700; color:#1a1a1a; line-height:1.2; margin:0;">Order Management</h2>
+    </div>
+    <a asp-controller="Admin" asp-action="Index"
+       style="display:flex; align-items:center; gap:6px; padding:8px 16px; border:1px solid #c8c8c8; color:#3a3a3a; text-decoration:none; font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; transition:background .18s;"
+       onmouseover="this.style.background='#f0ede6'" onmouseout="this.style.background='transparent'">
+        <span class="material-symbols-outlined" style="font-size:14px;">arrow_back</span>Dashboard
+    </a>
+</div>
+
+<!-- Filters -->
+<div style="display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin-bottom:20px;">
+    <form method="get" style="display:flex; gap:8px; flex:1; min-width:240px; max-width:420px;">
+        <input type="hidden" name="status" value="@status" />
+        <input type="text" name="search" value="@search" placeholder="Search by caterer or customer…"
+               style="flex:1; padding:8px 12px; border:1px solid #c8c8c8; font-family:'Source Serif 4',serif; font-size:14px; outline:none;" />
+        <button type="submit"
+                style="padding:8px 18px; background:#1a1a1a; color:#f8f6f1; border:none; cursor:pointer; font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase;">Search</button>
+    </form>
+    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <a href="@Url.Action("Orders", new { search, status = "" })"
+           style="padding:7px 14px; border:1px solid @(string.IsNullOrEmpty(status) ? "#1a1a1a" : "#c8c8c8"); background:@(string.IsNullOrEmpty(status) ? "#1a1a1a" : "#fff"); color:@(string.IsNullOrEmpty(status) ? "#f8f6f1" : "#3a3a3a"); text-decoration:none; font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase;">All</a>
+        @foreach (var s in statuses)
+        {
+            <a href="@Url.Action("Orders", new { search, status = s })"
+               style="padding:7px 14px; border:1px solid @(status == s ? "#1a1a1a" : "#c8c8c8"); background:@(status == s ? "#1a1a1a" : "#fff"); color:@(status == s ? "#f8f6f1" : "#3a3a3a"); text-decoration:none; font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase;">@s</a>
+        }
+    </div>
+</div>
+
+<div style="background:#fff; border:2px solid #0a0a0a; overflow:hidden;">
+    <div style="padding:12px 24px; border-bottom:2px solid #0a0a0a; background:#0a0a0a; display:flex; justify-content:space-between; align-items:center;">
+        <span style="font-family:'Playfair Display',serif; font-size:1rem; font-weight:700; color:#f8f6f1;">Orders</span>
+        <span style="font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:#c8c8c8;">@Model.Count found</span>
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div style="padding:48px; text-align:center;">
+            <span class="material-symbols-outlined" style="font-size:40px; color:#c8c8c8;">receipt_long</span>
+            <p style="font-family:'Source Serif 4',serif; font-size:14px; font-style:italic; color:#3a3a3a; margin-top:12px;">No orders found.</p>
+        </div>
+    }
+    else
+    {
+        <div style="overflow-x:auto;">
+            <table class="orders-table" style="width:100%; border-collapse:collapse;">
+                <thead>
+                    <tr style="background:#f0ede6;">
+                        <th style="padding:10px 20px; text-align:left; font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.14em; text-transform:uppercase; color:#3a3a3a; border-bottom:2px solid #0a0a0a;">Order #</th>
+                        <th style="padding:10px 20px; text-align:left; font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.14em; text-transform:uppercase; color:#3a3a3a; border-bottom:2px solid #0a0a0a;">Customer</th>
+                        <th style="padding:10px 20px; text-align:left; font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.14em; text-transform:uppercase; color:#3a3a3a; border-bottom:2px solid #0a0a0a;">Caterer</th>
+                        <th style="padding:10px 20px; text-align:left; font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.14em; text-transform:uppercase; color:#3a3a3a; border-bottom:2px solid #0a0a0a;">Items</th>
+                        <th style="padding:10px 20px; text-align:right; font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.14em; text-transform:uppercase; color:#3a3a3a; border-bottom:2px solid #0a0a0a;">Total</th>
+                        <th style="padding:10px 20px; text-align:left; font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.14em; text-transform:uppercase; color:#3a3a3a; border-bottom:2px solid #0a0a0a;">Status</th>
+                        <th style="padding:10px 20px; text-align:left; font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.14em; text-transform:uppercase; color:#3a3a3a; border-bottom:2px solid #0a0a0a;">Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var o in Model)
+                    {
+                        string badgeColor = o.Status switch {
+                            OrderStatus.Delivered  => "#1a1a1a",
+                            OrderStatus.Cancelled  => "#c8c8c8",
+                            OrderStatus.Preparing  => "#3a3a3a",
+                            OrderStatus.Confirmed  => "#3a3a3a",
+                            _                      => "#6a6a6a"
+                        };
+                        <tr style="border-bottom:1px solid #e8e8e8;">
+                            <td style="padding:12px 20px; font-family:'Libre Baskerville',serif; font-size:12px; font-weight:700; color:#6a6a6a;">#@o.Id</td>
+                            <td style="padding:12px 20px; font-family:'Playfair Display',serif; font-size:14px; font-weight:600; color:#1a1a1a;">@(o.User?.FullName ?? "—")</td>
+                            <td style="padding:12px 20px; font-family:'Source Serif 4',serif; font-size:13px; color:#3a3a3a;">@(o.Caterer?.BusinessName ?? "—")</td>
+                            <td style="padding:12px 20px; font-family:'Source Serif 4',serif; font-size:13px; color:#6a6a6a;">@o.OrderItems.Count item@(o.OrderItems.Count != 1 ? "s" : "")</td>
+                            <td style="padding:12px 20px; text-align:right; font-family:'Libre Baskerville',serif; font-size:13px; font-weight:700; color:#1a1a1a;">₺@o.TotalAmount.ToString("N0")</td>
+                            <td style="padding:12px 20px;">
+                                <span class="status-badge" style="color:@badgeColor; border-color:@badgeColor;">@o.Status</span>
+                            </td>
+                            <td style="padding:12px 20px; font-family:'Source Serif 4',serif; font-size:12px; font-style:italic; color:#6a6a6a;">@o.CreatedAt.ToString("dd MMM yyyy")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

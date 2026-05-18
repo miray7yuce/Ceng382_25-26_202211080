@@ -1,12 +1,14 @@
 using System.Text.Json;
 using CateringApp.Data;
 using CateringApp.Models.Entities;
+using CateringApp.Models.Settings;
 using CateringApp.Models.ViewModels;
 using CateringApp.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace CateringApp.Controllers
 {
@@ -18,23 +20,32 @@ namespace CateringApp.Controllers
         private readonly LogService _logService;
         private readonly EmailService _emailService;
         private readonly UserManager<ApplicationUser> _userManager;
+        private readonly GoogleMapsService _mapsService;
+        private readonly GoogleMapsSettings _mapsSettings;
+        private readonly PdfService _pdfService;
 
         public PaymentController(
             AppDbContext db,
             CartService cartService,
             LogService logService,
             EmailService emailService,
-            UserManager<ApplicationUser> userManager)
+            UserManager<ApplicationUser> userManager,
+            GoogleMapsService mapsService,
+            IOptions<GoogleMapsSettings> mapsSettings,
+            PdfService pdfService)
         {
             _db = db;
             _cartService = cartService;
             _logService = logService;
             _emailService = emailService;
             _userManager = userManager;
+            _mapsService = mapsService;
+            _mapsSettings = mapsSettings.Value;
+            _pdfService = pdfService;
         }
 
         // GET: /Payment
-        public IActionResult Index()
+        public async Task<IActionResult> Index()
         {
             var cart = _cartService.GetCart();
             if (cart.IsEmpty)
@@ -44,6 +55,28 @@ namespace CateringApp.Controllers
             }
 
             var vm = new PaymentViewModel { Cart = cart };
+
+            // Distance check between customer and caterer (non-blocking)
+            var user = await _userManager.GetUserAsync(User);
+            if (user?.Latitude.HasValue == true && user.Longitude.HasValue)
+            {
+                var catererId = cart.Items[0].CatererId;
+                var caterer = await _db.Caterers.FindAsync(catererId);
+                if (caterer != null && (caterer.Latitude != 0 || caterer.Longitude != 0))
+                {
+                    var dist = await _mapsService.GetDistanceAsync(
+                        user.Latitude.Value, user.Longitude.Value,
+                        caterer.Latitude, caterer.Longitude);
+
+                    if (dist.HasValue)
+                    {
+                        vm.DistanceKm = Math.Round(dist.Value.DistanceKm, 1);
+                        vm.DurationText = dist.Value.Duration;
+                        vm.IsDistanceWarning = dist.Value.DistanceKm > _mapsSettings.MaxDeliveryDistanceKm;
+                    }
+                }
+            }
+
             return View(vm);
         }
 
@@ -110,13 +143,28 @@ namespace CateringApp.Controllers
                 $"OrderId: {order.Id} | UserId: {user.Id} | Total: ₺{order.TotalAmount:N2} | Card: {maskedCard}",
                 user.Id);
 
-            // Simulate email notification
-            await _emailService.SendOrderConfirmationAsync(
+            // Reload order with full data for email notifications
+            var fullOrder = await _db.Orders
+                .Include(o => o.OrderItems).ThenInclude(oi => oi.MenuItem)
+                .Include(o => o.Caterer).ThenInclude(c => c.User)
+                .FirstAsync(o => o.Id == order.Id);
+
+            var catererEmail = fullOrder.Caterer?.User?.Email ?? "";
+            var emailItems = fullOrder.OrderItems.Select(oi => new Services.OrderItemInfo(
+                oi.MenuItem?.Name ?? "Ürün",
+                oi.Quantity,
+                oi.UnitPrice,
+                oi.UnitPrice * oi.Quantity)).ToList();
+
+            await _emailService.SendOrderNotificationsAsync(
                 user.Email ?? "",
                 user.FullName ?? user.UserName ?? "Müşteri",
+                catererEmail,
+                fullOrder.Caterer?.BusinessName ?? cart.Items[0].CatererName,
                 order.Id,
+                order.CreatedAt,
                 order.TotalAmount,
-                cart.Items[0].CatererName);
+                emailItems);
 
             // Build receipt view model and store in TempData
             var receiptItems = cart.Items.Select(i => new ReceiptItemViewModel
@@ -252,6 +300,93 @@ namespace CateringApp.Controllers
             };
 
             return View(receipt);
+        }
+
+        // GET /Payment/ReceiptPdf/{orderId}
+        public async Task<IActionResult> ReceiptPdf(int orderId)
+        {
+            var user = await _userManager.GetUserAsync(User);
+            if (user == null) return Unauthorized();
+
+            var order = await _db.Orders
+                .Include(o => o.OrderItems).ThenInclude(oi => oi.MenuItem)
+                .Include(o => o.Caterer)
+                .FirstOrDefaultAsync(o => o.Id == orderId && o.UserId == user.Id);
+
+            if (order == null) return NotFound();
+
+            var data = new ReceiptPdfData(
+                order.Id,
+                $"YY-{order.Id:D6}",
+                order.CreatedAt,
+                user.FullName ?? user.UserName ?? "Customer",
+                user.Email ?? "",
+                order.Caterer?.BusinessName ?? "",
+                order.Caterer?.Address,
+                order.DeliveryAddress ?? "",
+                order.Status.ToString(),
+                order.TotalAmount,
+                order.OrderItems.Select(oi => new PdfItemRow(
+                    oi.MenuItem?.Name ?? "Item",
+                    oi.Quantity,
+                    oi.UnitPrice,
+                    oi.UnitPrice * oi.Quantity,
+                    ParseSelectedOptions(oi.SelectedOptions)
+                )).ToList());
+
+            var pdf = _pdfService.GenerateReceiptPdf(data);
+            return File(pdf, "application/pdf", $"receipt-YY-{order.Id:D6}.pdf");
+        }
+
+        // GET /Payment/AgreementPdf/{orderId}
+        public async Task<IActionResult> AgreementPdf(int orderId)
+        {
+            var user = await _userManager.GetUserAsync(User);
+            if (user == null) return Unauthorized();
+
+            var order = await _db.Orders
+                .Include(o => o.OrderItems).ThenInclude(oi => oi.MenuItem)
+                .Include(o => o.Caterer)
+                .FirstOrDefaultAsync(o => o.Id == orderId && o.UserId == user.Id);
+
+            if (order == null) return NotFound();
+
+            var data = new AgreementPdfData(
+                order.Id,
+                $"YY-{order.Id:D6}",
+                order.CreatedAt,
+                user.FullName ?? user.UserName ?? "Customer",
+                user.Email ?? "",
+                order.Caterer?.BusinessName ?? "",
+                order.DeliveryAddress ?? "",
+                order.TotalAmount,
+                order.OrderItems.Select(oi => new PdfItemRow(
+                    oi.MenuItem?.Name ?? "Item",
+                    oi.Quantity,
+                    oi.UnitPrice,
+                    oi.UnitPrice * oi.Quantity,
+                    ParseSelectedOptions(oi.SelectedOptions)
+                )).ToList());
+
+            var pdf = _pdfService.GenerateAgreementPdf(data);
+            return File(pdf, "application/pdf", $"agreement-YY-{order.Id:D6}.pdf");
+        }
+
+        private static string? ParseSelectedOptions(string? json)
+        {
+            if (string.IsNullOrEmpty(json)) return null;
+            try
+            {
+                var opts = System.Text.Json.JsonSerializer.Deserialize<List<System.Text.Json.JsonElement>>(json);
+                if (opts == null || opts.Count == 0) return null;
+                return string.Join(", ", opts.Select(e =>
+                {
+                    var name  = e.GetProperty("OptionName").GetString() ?? "";
+                    var price = e.GetProperty("PriceModifier").GetDecimal();
+                    return price != 0 ? $"{name} (+₺{price:N2})" : name;
+                }));
+            }
+            catch { return null; }
         }
 
         private static string MaskCardNumber(string cardNumber)

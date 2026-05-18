@@ -1,140 +1,519 @@
-﻿@model List<CateringApp.Models.Entities.MenuItem>
+@model CateringApp.Models.ViewModels.HomeIndexViewModel
+@using System.Text.Json
 @{
-    ViewData["Title"] = "Ana Sayfa";
+    ViewData["Title"] = "Browse Catering";
+    var allItems = Model.Caterers.SelectMany(c => c.Caterer.MenuItems).ToList();
+    var mapCaterers = Model.Caterers
+        .Where(c => c.Caterer.Latitude != 0 || c.Caterer.Longitude != 0)
+        .Select(c => new {
+            lat      = c.Caterer.Latitude,
+            lng      = c.Caterer.Longitude,
+            name     = c.Caterer.BusinessName,
+            desc     = c.Caterer.Description ?? "",
+            distKm   = c.DistanceKm,
+            duration = c.Duration ?? ""
+        }).ToList();
+    var mapJson = JsonSerializer.Serialize(mapCaterers);
+    var selectedCategory = Context.Request.Query["category"].ToString();
+    var searchQuery      = Context.Request.Query["q"].ToString();
+    var searchCity       = Context.Request.Query["city"].ToString();
+
+    static string RatingStars(double r) {
+        int full = (int)Math.Round(r);
+        return string.Concat(Enumerable.Repeat("★", full)) +
+               string.Concat(Enumerable.Repeat("☆", Math.Max(0, 5 - full)));
+    }
 }
-
-<div class="page-header">
-    <div>
-        <h1 class="page-title">Hoş Geldin 👋</h1>
-        <p class="page-subtitle">Sana yakın lezzetleri keşfet, sipariş ver.</p>
-    </div>
-</div>
-
-<div class="stat-grid">
-    <div class="stat-card">
-        <div class="stat-icon">🍔</div>
-        <div class="stat-info">
-            <div class="stat-value">@Model.Count</div>
-            <div class="stat-label">Aktif Menü Öğesi</div>
-        </div>
-    </div>
-    <div class="stat-card">
-        <div class="stat-icon">🏪</div>
-        <div class="stat-info">
-            <div class="stat-value">@Model.Select(m => m.CatererId).Distinct().Count()</div>
-            <div class="stat-label">Aktif Caterer</div>
-        </div>
-    </div>
-    <div class="stat-card">
-        <div class="stat-icon">💰</div>
-        <div class="stat-info">
-            <div class="stat-value">
-                @(Model.Any() ? "₺" + Model.Min(m => m.BasePrice).ToString("N0") : "—")
-            </div>
-            <div class="stat-label">En Düşük Fiyat</div>
-        </div>
-    </div>
-    <div class="stat-card">
-        <div class="stat-icon">⭐</div>
-        <div class="stat-info">
-            <div class="stat-value">—</div>
-            <div class="stat-label">Ortalama Puan</div>
-        </div>
-    </div>
-</div>
-
-<div class="card">
-    <div class="card-header">
-        <span class="card-title">🍽 Mevcut Menüler</span>
-        <span class="badge badge-info">@Model.Count öğe</span>
-    </div>
-
-    @if (!Model.Any())
-    {
-        <div style="text-align: center; padding: 3rem 1rem;">
-            <div style="font-size: 3rem; margin-bottom: 1rem;">🍽</div>
-            <p style="color: var(--text-secondary);">Henüz menüde öğe yok. Caterer'lar menü ekledikçe burada görünecek.</p>
-        </div>
-    }
-    else
-    {
-        <div class="menu-grid">
-            @foreach (var item in Model)
-            {
-                <div class="menu-card">
-                    <div class="menu-card-header">
-                        <span class="menu-icon">🍴</span>
-                    </div>
-                    <div class="menu-card-body">
-                        <div class="menu-card-name">@item.Name</div>
-                        @if (!string.IsNullOrEmpty(item.Description))
-                        {
-                            <div class="menu-card-desc">@item.Description</div>
-                        }
-                        <div class="menu-card-footer">
-                            <span class="menu-price">₺@item.BasePrice.ToString("N2")</span>
-                            @if (item.Caterer != null)
-                            {
-                                <span class="menu-caterer">🏪 @item.Caterer.BusinessName</span>
-                            }
-                        </div>
-                        @if (User.IsInRole("User"))
-                        {
-                            <a asp-controller="Cart" asp-action="Add" asp-route-id="@item.Id"
-                               class="btn-add-cart">
-                                🛒 Sepete Ekle
-                            </a>
-                        }
-                    </div>
-                </div>
-            }
-        </div>
-    }
-</div>
 
 @section Styles {
 <style>
-    .menu-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-        gap: 1rem;
-        padding: .5rem 0;
+    /* ── scrollbar ── */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* ── browse layout ── */
+    .browse-split { display: flex; gap: 0; min-height: 70vh; }
+    .browse-list  { width: 100%; max-width: 480px; overflow-y: auto; }
+    .browse-map   { flex: 1; min-height: 500px; position: relative; }
+    @@media (max-width: 768px) {
+        .browse-split { flex-direction: column; }
+        .browse-list  { max-width: 100%; }
+        .browse-map   { min-height: 300px; }
     }
-    .menu-card {
-        border: 1px solid var(--border);
-        border-radius: 12px;
+
+    /* ── editorial hero ── */
+    .hero-section {
+        background: #f8f6f1;
+        border-top: 3px double #0a0a0a;
+        border-bottom: 3px double #0a0a0a;
+        position: relative; overflow: hidden;
+        border-radius: 0;
+    }
+    .hero-rule { border: none; border-top: 1px solid #c8c8c8; margin: 14px 0; }
+    .hero-search-wrap {
+        background: #ffffff;
+        border: 1px solid #0a0a0a;
+        border-radius: 0;
+        display: flex; align-items: stretch; overflow: hidden;
+    }
+    .hero-field { display: flex; align-items: center; gap: 10px; padding: 12px 18px; flex: 1; }
+    .hero-input  { background: transparent; border: none; outline: none;
+                   color: #1a1a1a; font-family:'Source Serif 4',Georgia,serif; font-size:15px; width:100%; }
+    .hero-input::placeholder { color: #c8c8c8; }
+    .hero-sep    { width: 1px; background: #c8c8c8; align-self: stretch; margin: 8px 0; }
+
+    /* ── category tags (newspaper section tabs) ── */
+    .cat-pill {
+        display: inline-flex; align-items: center; gap: 6px;
+        padding: 6px 14px 8px;
+        border: none;
+        border-bottom: 2px solid transparent;
+        background: transparent;
+        color: #6a6a6a;
+        font-family: 'Libre Baskerville', Georgia, serif;
+        font-size: 10px; font-weight: 700;
+        letter-spacing: 0.1em; text-transform: uppercase;
+        white-space: nowrap; text-decoration: none;
+        transition: color .15s, border-bottom-color .15s;
+    }
+    .cat-pill:hover  { color: #1a1a1a; border-bottom-color: #6a6a6a; }
+    .cat-pill.active { color: #1a1a1a; border-bottom-color: #1a1a1a; }
+
+    /* ── restaurant card grid ── */
+    .rest-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 0; border-top: 2px solid #0a0a0a; }
+    @@media (max-width: 1024px) { .rest-grid { grid-template-columns: repeat(2,1fr); } }
+    @@media (max-width: 640px)  { .rest-grid { grid-template-columns: 1fr; } }
+    .rest-card {
+        background: #ffffff;
+        border-right: 1px solid #c8c8c8;
+        border-bottom: 1px solid #c8c8c8;
+        border-top: 3px solid #1a1a1a;
         overflow: hidden;
-        background: var(--bg-base);
-        transition: transform .2s, box-shadow .2s;
+        transition: background .18s;
     }
-    .menu-card:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 6px 20px rgba(0,0,0,.15);
-    }
-    .menu-card-header {
-        background: linear-gradient(135deg, rgba(249,115,22,.15), rgba(249,115,22,.05));
-        padding: 1.5rem;
-        text-align: center;
-        font-size: 2.5rem;
-    }
-    .menu-card-body { padding: 1rem; }
-    .menu-card-name { font-weight: 600; font-size: 1rem; margin-bottom: .35rem; }
-    .menu-card-desc { font-size: .825rem; color: var(--text-secondary); margin-bottom: .75rem; line-height: 1.4; }
-    .menu-card-footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .25rem; }
-    .menu-price { font-weight: 700; color: var(--accent); font-size: 1rem; }
-    .menu-caterer { font-size: .775rem; color: var(--text-secondary); }
-    .btn-add-cart {
-        display: block; width: 100%; text-align: center;
-        margin-top: .75rem;
-        padding: .45rem .75rem;
-        background: var(--accent);
-        color: #fff;
-        border-radius: 8px;
-        font-size: .825rem;
-        font-weight: 600;
-        text-decoration: none;
-        transition: background .15s;
-    }
-    .btn-add-cart:hover { background: var(--accent-dark); color: #fff; }
+    .rest-card:hover { background: #f8f6f1; }
+    .rest-card-link { display: contents; text-decoration: none; color: inherit; }
+    .near-me-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; border: 1px solid #c8c8c8; margin-bottom: 24px; }
+    @@media (max-width: 768px) { .near-me-strip { grid-template-columns: 1fr; } }
+    .rest-photo { height: 140px; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; border-bottom: 1px solid #c8c8c8; }
+    .rest-stars { color: #3a3a3a; font-size: 12px; }
+
+    /* ── editorial divider ── */
+    .ed-rule-double { border: none; border-top: 3px double #0a0a0a; margin: 32px 0; }
+    .ed-rule-single { border: none; border-top: 1px solid #c8c8c8; margin: 24px 0; }
+
+    /* ── section header with column rule ── */
+    .ed-section-head { border-top: 2px solid #0a0a0a; padding-top: 10px; margin-bottom: 20px; }
+    .ed-label { font-family:'Libre Baskerville',Georgia,serif; font-size:10px; font-weight:700;
+                letter-spacing:0.18em; text-transform:uppercase; color:#1a1a1a; }
+    .ed-headline { font-family:'Playfair Display',Georgia,serif; font-size:clamp(1.3rem,2vw,1.7rem);
+                   font-weight:700; color:#1a1a1a; line-height:1.2; margin:4px 0 0; }
+
+    /* ── how it works editorial ── */
+    .hiw-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; border: 1px solid #0a0a0a; }
+    @@media (max-width: 640px) { .hiw-grid { grid-template-columns: 1fr; } }
+    .hiw-col { padding: 28px 24px; border-right: 1px solid #c8c8c8; }
+    .hiw-col:last-child { border-right: none; }
+    .hiw-num { font-family:'Playfair Display',serif; font-size:40px; font-weight:700; color:rgba(10,10,10,0.1);
+               line-height:1; margin-bottom:10px; }
+
+    /* ── top rated scroll ── */
+    .food-scroll { display: flex; gap: 0; overflow-x: auto; padding-bottom: 6px; border-top: 2px solid #0a0a0a; }
+    .food-scroll::-webkit-scrollbar { height: 3px; }
+    .food-scroll::-webkit-scrollbar-track { background: #f0ede6; }
+    .food-scroll::-webkit-scrollbar-thumb { background: #c8c8c8; }
+    .food-card { flex-shrink: 0; width: 190px; background: #ffffff; border-right: 1px solid #c8c8c8; overflow: hidden; transition: background .18s; }
+    .food-card:hover { background: #f8f6f1; }
+    .food-photo { height: 110px; display: flex; align-items: center; justify-content: center; border-bottom: 1px solid #c8c8c8; }
+
+    /* ── partner CTA dark bar ── */
+    .partner-bar { background: #0a0a0a; border-top: 3px double rgba(255,255,255,0.12); }
 </style>
+}
+
+<!-- ═══════════════════════════════════════
+     MASTHEAD DATELINE
+════════════════════════════════════════ -->
+<div style="border-bottom:1px solid #c8c8c8; padding-bottom:8px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:baseline;">
+    <span style="font-family:'Libre Baskerville',serif; font-size:10px; letter-spacing:0.15em; text-transform:uppercase; color:#c8c8c8;">Culinary Discovery</span>
+    <span style="font-family:'Libre Baskerville',serif; font-size:10px; letter-spacing:0.12em; color:#1a1a1a;">Premium Catering Marketplace</span>
+</div>
+
+<!-- ═══════════════════════════════════════
+     HERO
+════════════════════════════════════════ -->
+<section class="hero-section mb-8 px-6 py-12 md:py-16">
+    <div class="relative z-10 max-w-3xl mx-auto text-center">
+        <img src="~/images/yummyyey-logo.png" alt="Yummy-Yey" style="height:120px; width:auto; display:block; margin:0 auto 2rem auto; filter:brightness(0);" />
+        <div class="ed-label mb-3">Est. 2026 &mdash; Yummy-Yey</div>
+        <hr class="hero-rule">
+        <h1 style="font-family:'Playfair Display',serif; font-size:clamp(2.2rem,6vw,4.2rem); line-height:1.1; font-weight:700; color:#1a1a1a; letter-spacing:-0.01em;" class="mb-2">
+            Premium Catering,<br>
+            <span style="font-style:italic; color:#1a1a1a;">Delivered to Your Door</span>
+        </h1>
+        <hr class="hero-rule">
+        <p class="mb-8 max-w-xl mx-auto" style="font-family:'Source Serif 4',Georgia,serif; color:#3a3a3a; font-size:16px; line-height:1.7; font-style:italic;">
+            Discover top catering partners in your city — corporate events, private dinners, or everyday feasts, done right.
+        </p>
+
+        <!-- Search bar -->
+        <form method="get" action="@Url.Action("Browse", "Home")" class="hero-search-wrap max-w-2xl mx-auto">
+            <div class="hero-field">
+                <span class="material-symbols-outlined flex-shrink-0" style="font-size:18px; color:#1a1a1a;">search</span>
+                <input name="q" value="@searchQuery" class="hero-input" placeholder="Search restaurants or cuisine…" autocomplete="off" />
+            </div>
+            <div class="hero-sep"></div>
+            <div class="hero-field" style="max-width:200px;">
+                <span class="material-symbols-outlined flex-shrink-0" style="font-size:16px; color:#c8c8c8;">location_on</span>
+                <input name="city" value="@searchCity" class="hero-input" placeholder="Your city…" autocomplete="off" />
+            </div>
+            <button type="submit"
+                    style="background:#1a1a1a; color:#f8f6f1; border:none; cursor:pointer; padding:0 24px; font-family:'Libre Baskerville',Georgia,serif; font-size:11px; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; display:flex; align-items:center; gap:8px; flex-shrink:0; transition:opacity .2s;"
+                    onmouseover="this.style.background='#0a0a0a'" onmouseout="this.style.background='#1a1a1a'">
+                <span class="material-symbols-outlined" style="font-size:15px;">arrow_forward</span>
+                Find
+            </button>
+        </form>
+
+        <!-- Stat chips -->
+        <div class="flex flex-wrap justify-center gap-4 mt-8">
+            <span class="flex items-center gap-2" style="font-family:'Libre Baskerville',serif; font-size:10px; letter-spacing:0.1em; text-transform:uppercase; color:#3a3a3a;">
+                <span class="material-symbols-outlined" style="font-size:13px; color:#1a1a1a;">store</span>
+                @Model.Caterers.Count active partners
+            </span>
+            <span style="color:#c8c8c8; font-size:10px;">|</span>
+            <span class="flex items-center gap-2" style="font-family:'Libre Baskerville',serif; font-size:10px; letter-spacing:0.1em; text-transform:uppercase; color:#3a3a3a;">
+                <span class="material-symbols-outlined" style="font-size:13px; color:#1a1a1a;">restaurant_menu</span>
+                @allItems.Count dishes available
+            </span>
+            <span style="color:#c8c8c8; font-size:10px;">|</span>
+            @{
+                var allRatings = Model.Caterers.SelectMany(c => c.Caterer.Ratings).ToList();
+                var avgRatingStat = allRatings.Any() ? allRatings.Average(r => (double)r.Score).ToString("F1") : "—";
+            }
+            <span class="flex items-center gap-2" style="font-family:'Libre Baskerville',serif; font-size:10px; letter-spacing:0.1em; text-transform:uppercase; color:#3a3a3a;">
+                <span class="material-symbols-outlined" style="font-size:13px; color:#3a3a3a;">star</span>
+                @avgRatingStat avg rating
+            </span>
+        </div>
+    </div>
+</section>
+
+<!-- ═══════════════════════════════════════
+     CATEGORY FILTER
+════════════════════════════════════════ -->
+<section class="mb-8">
+    <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1" id="category-pills">
+        @{
+            var cats = new (string Slug, string Icon, string Label)[] {
+                ("",        "restaurant_menu", "All"),
+                ("pizza",   "local_pizza",     "Pizza"),
+                ("burger",  "lunch_dining",    "Burger"),
+                ("sushi",   "ramen_dining",    "Sushi"),
+                ("kebap",   "outdoor_grill",   "Kebap"),
+                ("salad",   "eco",             "Salad"),
+                ("dessert", "icecream",        "Dessert"),
+                ("vegan",   "grass",           "Vegan"),
+            };
+        }
+        @foreach (var cat in cats)
+        {
+            <button class="cat-pill @(cat.Slug == "" ? "active" : "")" data-filter="@cat.Slug" type="button">
+                <span class="material-symbols-outlined" style="font-size:13px;">@cat.Icon</span>
+                @cat.Label
+            </button>
+        }
+    </div>
+</section>
+
+<!-- ═══════════════════════════════════════
+     NEARBY RESTAURANTS GRID
+════════════════════════════════════════ -->
+<section class="mb-10">
+    <div class="ed-section-head flex items-end justify-between">
+        <div>
+            <div class="ed-label">Discover</div>
+            <h2 class="ed-headline">Restaurants</h2>
+        </div>
+        <a href="@Url.Action("Browse", "Home")" style="font-family:'Libre Baskerville',serif; font-size:10px; letter-spacing:0.1em; text-transform:uppercase; color:#1a1a1a; text-decoration:none;">
+            See all →
+        </a>
+    </div>
+    <div class="rest-grid" id="caterer-grid">
+        @{
+            static string CatIcon(string? cat) => (cat ?? "").ToLower() switch {
+                "pizza"   => "local_pizza",
+                "burger"  => "lunch_dining",
+                "sushi"   => "ramen_dining",
+                "kebap"   => "outdoor_grill",
+                "salad"   => "eco",
+                "dessert" => "icecream",
+                "vegan"   => "grass",
+                _         => "restaurant_menu"
+            };
+            static string CatBg(string? cat) => (cat ?? "").ToLower() switch {
+                "pizza"   => "#ffe4e6",
+                "burger"  => "#ede9fe",
+                "sushi"   => "#dbeafe",
+                "kebap"   => "#e8f1ee",
+                "salad"   => "#dcfce7",
+                "dessert" => "#f0ede6",
+                "vegan"   => "#dcfce7",
+                _         => "#f8f6f1"
+            };
+        }
+        @if (!Model.Caterers.Any())
+        {
+            <div style="grid-column:1/-1; padding:48px; text-align:center;">
+                <span class="material-symbols-outlined" style="font-size:52px; color:#c8c8c8;">restaurant</span>
+                <p style="font-family:'Source Serif 4',serif; font-size:14px; font-style:italic; color:#3a3a3a; margin-top:14px;">No restaurants listed yet. Check back soon!</p>
+            </div>
+        }
+        else
+        {
+            int cardIndex = 0;
+            @foreach (var entry in Model.Caterers)
+            {
+                var cat        = (entry.Caterer.Category ?? "").ToLower().Trim();
+                var icon       = CatIcon(entry.Caterer.Category);
+                var bg         = CatBg(entry.Caterer.Category);
+                var rating     = entry.AverageRating;
+                var ratingText = rating > 0 ? rating.ToString("F1") : "—";
+                var stars      = rating > 0 ? RatingStars(rating) : "☆☆☆☆☆";
+                var badge      = rating >= 4.5 ? "Top Rated" :
+                                 rating >= 4.0 ? "Popular"   :
+                                 rating >  0   ? "Featured"  : "New";
+                var catLabel   = string.IsNullOrEmpty(entry.Caterer.Category) ? "Catering" : entry.Caterer.Category;
+                <a href="@Url.Action("CatererPage", "Home", new { id = entry.Caterer.Id })" class="rest-card" data-category="@cat" data-card-index="@(cardIndex++)" style="text-decoration:none; color:inherit; display:block;">
+                    <div class="rest-photo" style="background:@bg;">
+                        <span class="material-symbols-outlined" style="font-size:52px; color:#1a1a1a; font-variation-settings:'FILL' 1;">@icon</span>
+                        <span class="absolute top-3 left-3 px-2 py-0.5" style="font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; border:1px solid #1a1a1a; color:#1a1a1a; background:#ffffff;">@badge</span>
+                    </div>
+                    <div class="p-4">
+                        <div class="flex justify-between items-start mb-1.5">
+                            <div style="min-width:0;">
+                                <h3 style="font-family:'Playfair Display',serif; font-size:15px; font-weight:700; color:#1a1a1a; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">@entry.Caterer.BusinessName</h3>
+                                <span style="font-family:'Source Serif 4',serif; font-size:12px; color:#3a3a3a; font-style:italic;">@catLabel</span>
+                            </div>
+                            <span style="font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; border:1px solid #3a3a3a; color:#3a3a3a; padding:2px 8px; flex-shrink:0; margin-left:8px;">@entry.Caterer.MenuItems.Count items</span>
+                        </div>
+                        <div class="flex items-center gap-2 mb-3">
+                            <span class="rest-stars">@Html.Raw(stars)</span>
+                            <span style="font-family:'Source Serif 4',serif; font-size:12px; color:#3a3a3a;">@ratingText</span>
+                        </div>
+                        <div class="flex items-center gap-4 mb-4" style="border-top:1px solid #c8c8c8; padding-top:10px;">
+                            @if (entry.DistanceKm.HasValue)
+                            {
+                                <span style="font-family:'Libre Baskerville',serif; font-size:10px; letter-spacing:0.08em; color:#3a3a3a; text-transform:uppercase;">
+                                    <span class="material-symbols-outlined" style="font-size:11px; vertical-align:middle; color:#1a1a1a;">location_on</span>@(entry.DistanceKm.Value.ToString("F1")) km
+                                </span>
+                                @if (!string.IsNullOrEmpty(entry.Duration))
+                                {
+                                    <span style="font-family:'Libre Baskerville',serif; font-size:10px; letter-spacing:0.08em; color:#3a3a3a; text-transform:uppercase;">
+                                        <span class="material-symbols-outlined" style="font-size:11px; vertical-align:middle; color:#c8c8c8;">schedule</span>@entry.Duration
+                                    </span>
+                                }
+                            }
+                            else if (entry.Caterer.Address != null)
+                            {
+                                <span style="font-family:'Libre Baskerville',serif; font-size:10px; letter-spacing:0.08em; color:#3a3a3a; text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:180px;">
+                                    <span class="material-symbols-outlined" style="font-size:11px; vertical-align:middle; color:#1a1a1a;">location_on</span>@entry.Caterer.Address
+                                </span>
+                            }
+                            else
+                            {
+                                <span style="font-family:'Libre Baskerville',serif; font-size:10px; letter-spacing:0.08em; color:#c8c8c8; text-transform:uppercase;">
+                                    <span class="material-symbols-outlined" style="font-size:11px; vertical-align:middle;">location_off</span>Location not set
+                                </span>
+                            }
+                        </div>
+                        <span style="display:flex; align-items:center; justify-content:center; gap:8px; width:100%; padding:8px 0; background:#1a1a1a; color:#f8f6f1; font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.12em; text-transform:uppercase;">
+                            <span class="material-symbols-outlined" style="font-size:14px;">restaurant_menu</span>View Menu
+                        </span>
+                    </div>
+                </a>
+            }
+        }
+    </div>
+    <div id="load-more-wrap" style="text-align:center; margin-top:24px; display:none;">
+        <button id="load-more-btn"
+                style="padding:10px 32px; background:#1a1a1a; color:#f8f6f1; border:none; cursor:pointer; font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.14em; text-transform:uppercase; transition:background .18s;"
+                onmouseover="this.style.background='#0a0a0a'" onmouseout="this.style.background='#1a1a1a'">
+            Load More
+        </button>
+    </div>
+</section>
+
+<!-- ═══════════════════════════════════════
+     HOW IT WORKS
+════════════════════════════════════════ -->
+<hr class="ed-rule-double">
+<section class="mb-10">
+    <div class="ed-section-head text-center">
+        <div class="ed-label">Simple Process</div>
+        <h2 class="ed-headline" style="font-size:clamp(1.5rem,2.5vw,2rem);">How It Works</h2>
+    </div>
+    <div class="hiw-grid">
+        <div class="hiw-col">
+            <div class="hiw-num">01</div>
+            <div style="font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.15em; text-transform:uppercase; color:#1a1a1a; margin-bottom:8px;">Find a Restaurant</div>
+            <div style="border-top:1px solid #c8c8c8; padding-top:10px;">
+                <p style="font-family:'Source Serif 4',Georgia,serif; font-size:13px; line-height:1.7; color:#3a3a3a;">Browse curated catering partners near you, filtered by cuisine and distance.</p>
+            </div>
+        </div>
+        <div class="hiw-col">
+            <div class="hiw-num">02</div>
+            <div style="font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.15em; text-transform:uppercase; color:#1a1a1a; margin-bottom:8px;">Customise Your Order</div>
+            <div style="border-top:1px solid #c8c8c8; padding-top:10px;">
+                <p style="font-family:'Source Serif 4',Georgia,serif; font-size:13px; line-height:1.7; color:#3a3a3a;">Pick dishes, choose options, add special instructions. Your order, your way.</p>
+            </div>
+        </div>
+        <div class="hiw-col">
+            <div class="hiw-num">03</div>
+            <div style="font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.15em; text-transform:uppercase; color:#1a1a1a; margin-bottom:8px;">Enjoy Your Meal</div>
+            <div style="border-top:1px solid #c8c8c8; padding-top:10px;">
+                <p style="font-family:'Source Serif 4',Georgia,serif; font-size:13px; line-height:1.7; color:#3a3a3a;">Secure checkout, fast delivery. Premium catering at your doorstep.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ═══════════════════════════════════════
+     TOP RATED THIS WEEK
+════════════════════════════════════════ -->
+<section class="mb-10">
+    <div class="ed-section-head flex items-end justify-between">
+        <div>
+            <div class="ed-label">This Week</div>
+            <h2 class="ed-headline">Top Rated Dishes</h2>
+        </div>
+    </div>
+    <div class="food-scroll no-scrollbar">
+        @if (!Model.TopRatedDishes.Any())
+        {
+            <div style="padding:32px 16px; color:#3a3a3a; font-family:'Source Serif 4',serif; font-size:13px; font-style:italic;">
+                No dishes available yet.
+            </div>
+        }
+        else
+        {
+            @foreach (var d in Model.TopRatedDishes)
+            {
+                var dIcon    = CatIcon(d.CatererCategory);
+                var dBg      = CatBg(d.CatererCategory);
+                var dRating  = d.AverageRating > 0 ? d.AverageRating.ToString("F1") : "—";
+                <div class="food-card">
+                    <div class="food-photo" style="background:@dBg;">
+                        <span class="material-symbols-outlined" style="font-size:40px; opacity:.75; color:#1a1a1a; font-variation-settings:'FILL' 1;">@dIcon</span>
+                    </div>
+                    <div class="p-3">
+                        <p style="font-family:'Playfair Display',serif; font-size:14px; font-weight:700; color:#1a1a1a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">@d.Name</p>
+                        <p style="font-family:'Source Serif 4',serif; font-size:11px; color:#3a3a3a; font-style:italic; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-bottom:8px;">@d.CatererName</p>
+                        <div style="border-top:1px solid #c8c8c8; padding-top:8px; display:flex; justify-content:space-between; align-items:center;">
+                            <span style="font-family:'Libre Baskerville',serif; font-size:12px; font-weight:700; color:#1a1a1a;">₺@d.BasePrice.ToString("N0")</span>
+                            <span style="font-family:'Libre Baskerville',serif; font-size:10px; color:#3a3a3a;">★ @dRating</span>
+                        </div>
+                    </div>
+                </div>
+            }
+        }
+    </div>
+</section>
+
+<!-- ═══════════════════════════════════════
+     PARTNER CTA DARK BAR
+════════════════════════════════════════ -->
+<hr class="ed-rule-double">
+<section class="partner-bar mb-8 p-8 md:p-10">
+    <div class="flex flex-col md:flex-row items-center justify-between gap-8">
+        <div class="text-center md:text-left">
+            <div style="display:inline-flex; align-items:center; gap:10px; margin-bottom:6px;" class="footer-logo">
+                <img src="~/images/yummyyey-logo.png" alt="Yummy-Yey" class="masthead-logo-img" style="height:36px;" />
+                <span class="masthead-logo-text" style="font-family:'Cinzel Decorative',Georgia,serif; font-size:20px; font-weight:700; color:#f8f6f1; letter-spacing:0.04em;">Yummy-Yey</span>
+            </div>
+            <div style="width:36px; border-top:2px solid #c8c8c8; margin:0 auto 12px; display:block;" class="md:mx-0"></div>
+            <p style="font-family:'Source Serif 4',serif; font-size:13px; line-height:1.7; color:rgba(255,255,255,0.5); max-width:320px;">
+                Turkey's premium catering platform connecting food lovers with the finest culinary artisans.
+            </p>
+        </div>
+        <div class="flex flex-wrap justify-center md:justify-end gap-x-10 gap-y-4">
+            <div>
+                <div style="font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.18em; text-transform:uppercase; color:#c8c8c8; margin-bottom:10px;">Company</div>
+                <div style="display:flex; flex-direction:column; gap:6px;">
+                    <a href="#" style="font-family:'Source Serif 4',serif; font-size:13px; color:rgba(255,255,255,0.5); text-decoration:none;">About Us</a>
+                    <a href="#" style="font-family:'Source Serif 4',serif; font-size:13px; color:rgba(255,255,255,0.5); text-decoration:none;">Contact</a>
+                    <a asp-controller="Account" asp-action="Register" style="font-family:'Source Serif 4',serif; font-size:13px; color:rgba(255,255,255,0.5); text-decoration:none;">For Caterers</a>
+                </div>
+            </div>
+            <div>
+                <div style="font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.18em; text-transform:uppercase; color:#c8c8c8; margin-bottom:10px;">Legal</div>
+                <div style="display:flex; flex-direction:column; gap:6px;">
+                    <a asp-controller="Home" asp-action="Privacy" style="font-family:'Source Serif 4',serif; font-size:13px; color:rgba(255,255,255,0.5); text-decoration:none;">Privacy Policy</a>
+                    <a href="#" style="font-family:'Source Serif 4',serif; font-size:13px; color:rgba(255,255,255,0.5); text-decoration:none;">Terms of Service</a>
+                    <a href="#" style="font-family:'Source Serif 4',serif; font-size:13px; color:rgba(255,255,255,0.5); text-decoration:none;">Help Center</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ═══════════════════════════════════════
+     MAP BROWSE CTA
+════════════════════════════════════════════════════════════════════════════ -->
+<section class="mb-10" style="border:1px solid #c8c8c8; padding:40px 32px; text-align:center; background:#f8f6f1;">
+    <span class="material-symbols-outlined" style="font-size:48px; color:#1a1a1a; margin-bottom:12px;">map</span>
+    <div class="ed-label" style="margin-bottom:8px;">Interactive Map</div>
+    <h2 class="ed-headline" style="font-size:1.4rem; margin-bottom:12px;">Browse Restaurants on the Map</h2>
+    <p style="font-family:'Source Serif 4',serif; font-size:14px; font-style:italic; color:#3a3a3a; max-width:480px; margin:0 auto 20px;">
+        Explore all catering partners with an interactive map, filter by city or cuisine, and find the nearest options.
+    </p>
+    <a asp-controller="Home" asp-action="Browse"
+       style="display:inline-flex; align-items:center; gap:8px; background:#1a1a1a; color:#f8f6f1; text-decoration:none; padding:12px 28px; font-family:'Libre Baskerville',serif; font-size:11px; font-weight:700; letter-spacing:0.12em; text-transform:uppercase;">
+        <span class="material-symbols-outlined" style="font-size:16px;">radar</span>
+        Open Map Browse
+    </a>
+</section>
+
+@section Scripts {
+<script>
+// Load More — show 6 cards at a time
+(function () {
+    var PAGE = 6;
+    var shown = PAGE;
+    var allCards = Array.from(document.querySelectorAll('#caterer-grid .rest-card[data-card-index]'));
+    var wrap = document.getElementById('load-more-wrap');
+    var btn  = document.getElementById('load-more-btn');
+
+    function applyVisibility() {
+        allCards.forEach(function (card) {
+            var idx = parseInt(card.getAttribute('data-card-index'), 10);
+            card.style.display = idx < shown ? '' : 'none';
+        });
+        if (wrap) wrap.style.display = shown < allCards.length ? '' : 'none';
+    }
+
+    if (btn) btn.addEventListener('click', function () {
+        shown += PAGE;
+        applyVisibility();
+    });
+
+    applyVisibility();
+})();
+
+// Category filter — pure client-side, no page reload
+(function () {
+    var pills = document.querySelectorAll('#category-pills .cat-pill[data-filter]');
+    var cards = document.querySelectorAll('#caterer-grid .rest-card');
+    pills.forEach(function (pill) {
+        pill.addEventListener('click', function () {
+            var filter = this.dataset.filter;
+            pills.forEach(function (p) { p.classList.remove('active'); });
+            this.classList.add('active');
+            cards.forEach(function (card) {
+                card.style.display = (!filter || card.dataset.category === filter) ? '' : 'none';
+            });
+        });
+    });
+})();
+</script>
 }

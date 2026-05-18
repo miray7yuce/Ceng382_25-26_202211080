@@ -11,6 +11,7 @@ namespace CateringApp.Models.Entities
         public double Latitude { get; set; }
         public double Longitude { get; set; }
         public double ServiceRadiusKm { get; set; } = 10.0;
+        public string? Category { get; set; }
         public bool IsApproved { get; set; } = false;
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 

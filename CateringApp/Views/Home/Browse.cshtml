@@ -1,0 +1,376 @@
+@model CateringApp.Models.ViewModels.HomeBrowseViewModel
+@using System.Text.Json
+@using System.Globalization
+@{
+    ViewData["Title"] = "Browse Caterers";
+    var nearIds = Model.NearMeCaterers.Select(n => n.Caterer.Id).ToHashSet();
+
+    static string RatingStars(double r) {
+        int full = (int)Math.Round(r);
+        return string.Concat(Enumerable.Repeat("★", full)) +
+               string.Concat(Enumerable.Repeat("☆", Math.Max(0, 5 - full)));
+    }
+    static string CatIcon(string? c) => (c ?? "").ToLower() switch {
+        "pizza"   => "local_pizza",  "burger" => "lunch_dining",
+        "sushi"   => "ramen_dining", "kebap"  => "outdoor_grill",
+        "salad"   => "eco",          "dessert"=> "icecream",
+        "vegan"   => "grass",        _        => "restaurant_menu"
+    };
+    static string CatBg(string? c) => (c ?? "").ToLower() switch {
+        "pizza"   => "#ffe4e6", "burger" => "#ede9fe",
+        "sushi"   => "#dbeafe", "kebap"  => "#e8f1ee",
+        "salad"   => "#dcfce7", "dessert"=> "#f0ede6",
+        "vegan"   => "#dcfce7", _        => "#f8f6f1"
+    };
+
+    // Only caterers with real coords get map markers
+    var mapData = Model.Caterers
+        .Where(e => e.Caterer.Latitude != 0 || e.Caterer.Longitude != 0)
+        .Select((entry, i) => new {
+            id     = entry.Caterer.Id,
+            lat    = entry.Caterer.Latitude,
+            lng    = entry.Caterer.Longitude,
+            name   = entry.Caterer.BusinessName,
+            cat    = entry.Caterer.Category ?? "Catering",
+            rating = (double)Math.Round(entry.AverageRating, 1),
+            distKm = (double?)entry.DistanceKm,
+            dur    = entry.Duration ?? "",
+            addr   = entry.Caterer.Address ?? "",
+            near   = nearIds.Contains(entry.Caterer.Id)
+        })
+        .ToList();
+
+    var mapJson    = JsonSerializer.Serialize(mapData);
+    var centerLat  = (Model.UserLat ?? 39.9208).ToString("F6", CultureInfo.InvariantCulture);
+    var centerLng  = (Model.UserLng ?? 32.8541).ToString("F6", CultureInfo.InvariantCulture);
+    var initZoom   = Model.HasUserLocation ? 12 : 11;
+}
+
+@section Styles {
+<style>
+    /* ── break out of main p-6 padding ── */
+    .browse-outer {
+        margin: -24px;
+        display: flex;
+        align-items: flex-start;
+    }
+
+    /* ── left 40% scrollable list ── */
+    .browse-list {
+        width: 40%;
+        min-width: 300px;
+        border-right: 2px solid #0a0a0a;
+        background: #f8f6f1;
+    }
+
+    /* ── right 60% sticky map ── */
+    .browse-map-panel {
+        flex: 1;
+        position: sticky;
+        top: 90px;            /* header height */
+        height: calc(100vh - 90px);
+    }
+    #browse-map { width: 100%; height: 100%; }
+
+    /* ── caterer card in list ── */
+    .bc-card {
+        border-bottom: 1px solid #c8c8c8;
+        padding: 14px 16px;
+        cursor: pointer;
+        background: #ffffff;
+        transition: background .15s, border-left-color .15s;
+        border-left: 3px solid transparent;
+    }
+    .bc-card:hover { background: #f8f6f1; }
+    .bc-card.active { background: #f0ede6; border-left-color: #1a1a1a; }
+
+    @@media (max-width: 768px) {
+        .browse-outer     { flex-direction: column; margin: -16px; }
+        .browse-list      { width: 100%; border-right: none; border-bottom: 2px solid #0a0a0a; }
+        .browse-map-panel { position: relative; top: 0; height: 340px; width: 100%; }
+    }
+</style>
+}
+
+<div class="browse-outer">
+
+    <!-- ═══════════════════════════════════
+         LEFT: 40% scrollable caterer list
+    ═══════════════════════════════════ -->
+    <div class="browse-list">
+
+        <!-- Search bar -->
+        <div style="padding:14px 16px; border-bottom:2px solid #0a0a0a; background:#0a0a0a;">
+            <form method="get" action="@Url.Action("Browse", "Home")" style="display:flex; gap:8px; align-items:stretch;">
+                <div style="flex:1; display:flex; align-items:center; gap:8px; background:#1a1a1a; padding:9px 12px;">
+                    <span class="material-symbols-outlined" style="font-size:16px; color:#c8c8c8; flex-shrink:0;">search</span>
+                    <input name="q" value="@Model.SearchQuery" placeholder="Search cuisine or name…"
+                           autocomplete="off"
+                           style="flex:1; background:transparent; border:none; outline:none; color:#f8f6f1; font-family:'Source Serif 4',serif; font-size:13px;" />
+                    @if (!string.IsNullOrWhiteSpace(Model.City)) {
+                        <input type="hidden" name="city" value="@Model.City" />
+                    }
+                    @if (Model.UserLat.HasValue) {
+                        <input type="hidden" name="lat" value="@Model.UserLat.Value.ToString("F6", CultureInfo.InvariantCulture)" />
+                        <input type="hidden" name="lng" value="@Model.UserLng!.Value.ToString("F6", CultureInfo.InvariantCulture)" />
+                    }
+                </div>
+                <button type="submit"
+                        style="padding:0 14px; background:#f8f6f1; border:none; cursor:pointer; font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:#1a1a1a; flex-shrink:0;"
+                        onmouseover="this.style.background='#e0ddd6'" onmouseout="this.style.background='#f8f6f1'">
+                    Find
+                </button>
+            </form>
+        </div>
+
+        <!-- Toolbar: count + Share Location -->
+        <div style="padding:10px 16px; border-bottom:1px solid #c8c8c8; background:#f8f6f1; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <span style="font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:#3a3a3a;">
+                @Model.Caterers.Count result@(Model.Caterers.Count != 1 ? "s" : "")@(Model.IsFiltered ? " · by distance" : "")
+            </span>
+            <button id="shareLocationBtn" type="button"
+                    style="display:inline-flex; align-items:center; gap:6px; padding:6px 12px; background:@(Model.HasUserLocation ? "#1a1a1a" : "transparent"); color:@(Model.HasUserLocation ? "#f8f6f1" : "#1a1a1a"); border:1px solid #1a1a1a; cursor:pointer; font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; white-space:nowrap; flex-shrink:0;">
+                <span class="material-symbols-outlined" style="font-size:13px;">@(Model.HasUserLocation ? "my_location" : "location_searching")</span>
+                @(Model.HasUserLocation ? "Located" : "Share Location")
+            </button>
+        </div>
+
+        <!-- Nearest 3 strip (visible when location set) -->
+        @if (Model.HasUserLocation && Model.NearMeCaterers.Any()) {
+            <div style="padding:10px 16px; background:#1a1a1a; border-bottom:1px solid #3a3a3a;">
+                <div style="font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.15em; text-transform:uppercase; color:#c8c8c8; margin-bottom:8px; display:flex; align-items:center; gap:5px;">
+                    <span class="material-symbols-outlined" style="font-size:12px;">near_me</span>Nearest 3
+                </div>
+                <div style="display:flex; gap:8px; overflow-x:auto;">
+                    @foreach (var entry in Model.NearMeCaterers) {
+                        <button type="button" onclick="focusCard(@entry.Caterer.Id)"
+                                style="flex-shrink:0; padding:8px 10px; background:transparent; border:1px solid #3a3a3a; cursor:pointer; text-align:left; min-width:120px; transition:border-color .15s;"
+                                onmouseover="this.style.borderColor='#c8c8c8'" onmouseout="this.style.borderColor='#3a3a3a'">
+                            <div style="font-family:'Playfair Display',serif; font-size:12px; font-weight:700; color:#f8f6f1; margin-bottom:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:150px;">@entry.Caterer.BusinessName</div>
+                            <div style="font-family:'Libre Baskerville',serif; font-size:10px; color:#c8c8c8;">
+                                @(entry.DistanceKm?.ToString("F1")) km@(!string.IsNullOrEmpty(entry.Duration) ? " · " + entry.Duration : "")
+                            </div>
+                        </button>
+                    }
+                </div>
+            </div>
+        }
+
+        <!-- Empty state -->
+        @if (!Model.Caterers.Any()) {
+            <div style="padding:48px 24px; text-align:center;">
+                <span class="material-symbols-outlined" style="font-size:48px; color:#c8c8c8;">search_off</span>
+                <p style="font-family:'Source Serif 4',serif; font-size:14px; font-style:italic; color:#3a3a3a; margin-top:12px;">No caterers match your search.</p>
+                <a asp-controller="Home" asp-action="Browse"
+                   style="font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:#1a1a1a; text-decoration:none; display:inline-flex; align-items:center; gap:6px; margin-top:12px; padding:6px 12px; border:1px solid #1a1a1a;">
+                    <span class="material-symbols-outlined" style="font-size:13px;">clear</span>Clear filters
+                </a>
+            </div>
+        }
+
+        <!-- Caterer cards -->
+        @foreach (var entry in Model.Caterers) {
+            var isNear = nearIds.Contains(entry.Caterer.Id);
+            var icon   = CatIcon(entry.Caterer.Category);
+            var bg     = CatBg(entry.Caterer.Category);
+            var stars  = entry.AverageRating > 0 ? RatingStars(entry.AverageRating) : "☆☆☆☆☆";
+
+            <div class="bc-card"
+                 id="card-@entry.Caterer.Id"
+                 data-caterer-id="@entry.Caterer.Id"
+                 onclick="focusCard(@entry.Caterer.Id)">
+                <div style="display:flex; gap:12px; align-items:flex-start;">
+                    <!-- Category icon tile -->
+                    <div style="width:44px; height:44px; background:@bg; display:flex; align-items:center; justify-content:center; flex-shrink:0; border:1px solid #c8c8c8;">
+                        <span class="material-symbols-outlined" style="font-size:22px; color:#1a1a1a; font-variation-settings:'FILL' 1;">@icon</span>
+                    </div>
+                    <!-- Content -->
+                    <div style="flex:1; min-width:0;">
+                        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:6px; margin-bottom:2px;">
+                            <div style="min-width:0;">
+                                @if (isNear) {
+                                    <span style="display:inline-block; padding:1px 5px; background:#1a1a1a; color:#f8f6f1; font-family:'Libre Baskerville',serif; font-size:8px; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; margin-bottom:3px;">Nearest</span>
+                                }
+                                <h3 style="font-family:'Playfair Display',serif; font-size:14px; font-weight:700; color:#1a1a1a; margin:0; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">@entry.Caterer.BusinessName</h3>
+                            </div>
+                            @if (entry.DistanceKm.HasValue) {
+                                <span style="font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; color:#3a3a3a; flex-shrink:0; text-transform:uppercase; letter-spacing:0.05em;">@(entry.DistanceKm.Value.ToString("F1")) km</span>
+                            }
+                        </div>
+                        <div style="display:flex; align-items:center; gap:8px; margin-bottom:5px;">
+                            <span style="font-family:'Source Serif 4',serif; font-size:11px; font-style:italic; color:#6a6a6a;">@(entry.Caterer.Category ?? "Catering")</span>
+                            @if (entry.AverageRating > 0) {
+                                <span style="font-size:11px; color:#1a1a1a; letter-spacing:1px;">@Html.Raw(stars)</span>
+                                <span style="font-family:'Libre Baskerville',serif; font-size:10px; color:#3a3a3a;">@entry.AverageRating.ToString("F1")</span>
+                            }
+                        </div>
+                        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                            @if (!string.IsNullOrEmpty(entry.Duration)) {
+                                <span style="font-family:'Libre Baskerville',serif; font-size:10px; color:#6a6a6a; display:inline-flex; align-items:center; gap:3px;">
+                                    <span class="material-symbols-outlined" style="font-size:11px;">schedule</span>@entry.Duration
+                                </span>
+                            } else if (!string.IsNullOrEmpty(entry.Caterer.Address)) {
+                                <span style="font-family:'Libre Baskerville',serif; font-size:10px; color:#6a6a6a; display:inline-flex; align-items:center; gap:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:160px;">
+                                    <span class="material-symbols-outlined" style="font-size:11px;">location_on</span>@entry.Caterer.Address
+                                </span>
+                            }
+                            <a href="@Url.Action("CatererPage", "Home", new { id = entry.Caterer.Id })"
+                               onclick="event.stopPropagation();"
+                               style="margin-left:auto; font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:#1a1a1a; text-decoration:none; border:1px solid #1a1a1a; padding:3px 8px; flex-shrink:0; display:inline-flex; align-items:center; gap:3px;"
+                               onmouseover="this.style.background='#1a1a1a'; this.style.color='#f8f6f1';" onmouseout="this.style.background='transparent'; this.style.color='#1a1a1a';">
+                                <span class="material-symbols-outlined" style="font-size:11px;">restaurant_menu</span>Menu
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+
+    </div><!-- /browse-list -->
+
+    <!-- ═══════════════════════════════════
+         RIGHT: 60% sticky Google Maps panel
+    ═══════════════════════════════════ -->
+    <div class="browse-map-panel">
+        <div id="browse-map"></div>
+    </div>
+
+</div><!-- /browse-outer -->
+
+@section Scripts {
+<script>
+var CATERERS   = @Html.Raw(mapJson);
+var mapInst    = null;
+var markerMap  = {};   // catererId → { marker, infoWindow }
+var activeIW   = null;
+
+function initBrowseMap() {
+    var center = { lat: @Html.Raw(centerLat), lng: @Html.Raw(centerLng) };
+    mapInst = new google.maps.Map(document.getElementById("browse-map"), {
+        zoom: @initZoom,
+        center: center,
+        mapTypeControl: false,
+        streetViewControl: false,
+        fullscreenControl: true,
+        zoomControlOptions: { position: google.maps.ControlPosition.RIGHT_CENTER },
+        styles: [{ featureType: "poi", elementType: "labels", stylers: [{ visibility: "off" }] }]
+    });
+
+    // User location dot
+    @if (Model.HasUserLocation) {
+        <text>
+    new google.maps.Marker({
+        position: center,
+        map: mapInst,
+        title: "Your location",
+        zIndex: 999,
+        icon: {
+            path: google.maps.SymbolPath.CIRCLE,
+            scale: 9,
+            fillColor: "#1a1a1a",
+            fillOpacity: 1,
+            strokeColor: "#f8f6f1",
+            strokeWeight: 2.5
+        }
+    });
+        </text>
+    }
+
+    var catererPageBase = '@Html.Raw(Url.Action("CatererPage", "Home"))';
+
+    CATERERS.forEach(function(c) {
+        var marker = new google.maps.Marker({
+            position: { lat: c.lat, lng: c.lng },
+            map: mapInst,
+            title: c.name,
+            icon: {
+                path: google.maps.SymbolPath.CIRCLE,
+                scale: c.near ? 10 : 7,
+                fillColor: c.near ? "#1a1a1a" : "#3a3a3a",
+                fillOpacity: 1,
+                strokeColor: "#f8f6f1",
+                strokeWeight: 1.5
+            }
+        });
+
+        var dist = c.distKm != null
+            ? '<div style="font-size:11px;color:#3a3a3a;">' + c.distKm.toFixed(1) + ' km' + (c.dur ? ' &middot; ' + c.dur : '') + '</div>'
+            : '';
+        var infoHtml =
+            '<div style="font-family:\'Libre Baskerville\',sans-serif;max-width:200px;padding:4px 2px;">' +
+            '<strong style="font-family:\'Playfair Display\',serif;font-size:13px;display:block;margin-bottom:2px;">' + c.name + '</strong>' +
+            '<div style="font-size:11px;color:#6a6a6a;margin-bottom:4px;">' + c.cat + (c.addr ? ' &nbsp;&middot;&nbsp; ' + c.addr : '') + '</div>' +
+            dist +
+            '<a href="' + catererPageBase + '/' + c.id + '" style="display:inline-block;margin-top:7px;font-size:10px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:#1a1a1a;text-decoration:none;border:1px solid #1a1a1a;padding:3px 8px;" onclick="event.stopPropagation();">View Menu</a>' +
+            '</div>';
+
+        var iw = new google.maps.InfoWindow({ content: infoHtml });
+
+        marker.addListener("click", function() {
+            if (activeIW) activeIW.close();
+            iw.open(mapInst, marker);
+            activeIW = iw;
+            highlightCard(c.id);
+        });
+
+        // Close on map click
+        mapInst.addListener("click", function() { if (activeIW) { activeIW.close(); activeIW = null; } });
+
+        markerMap[c.id] = { marker: marker, iw: iw };
+    });
+}
+
+// Called by card click or near-me strip button
+function focusCard(catererId) {
+    // Highlight card and scroll to it
+    document.querySelectorAll(".bc-card").forEach(function(el) { el.classList.remove("active"); });
+    var card = document.getElementById("card-" + catererId);
+    if (card) {
+        card.classList.add("active");
+        card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+    // Pan map to marker
+    if (markerMap[catererId]) {
+        if (activeIW) activeIW.close();
+        mapInst.panTo(markerMap[catererId].marker.getPosition());
+        mapInst.setZoom(14);
+        markerMap[catererId].iw.open(mapInst, markerMap[catererId].marker);
+        activeIW = markerMap[catererId].iw;
+    }
+}
+
+// Called by marker click (scroll list to card)
+function highlightCard(catererId) {
+    document.querySelectorAll(".bc-card").forEach(function(el) { el.classList.remove("active"); });
+    var card = document.getElementById("card-" + catererId);
+    if (card) {
+        card.classList.add("active");
+        card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+}
+
+// Share Location
+document.getElementById("shareLocationBtn").addEventListener("click", function() {
+    if (!navigator.geolocation) { alert("Geolocation is not supported by your browser."); return; }
+    var btn = this;
+    btn.textContent = "Locating…";
+    btn.disabled = true;
+    navigator.geolocation.getCurrentPosition(
+        function(pos) {
+            var url = new URL(window.location.href);
+            url.searchParams.set("lat", pos.coords.latitude.toFixed(6));
+            url.searchParams.set("lng", pos.coords.longitude.toFixed(6));
+            window.location.href = url.toString();
+        },
+        function(err) {
+            alert("Could not get location: " + err.message);
+            btn.disabled = false;
+            btn.innerHTML = '<span class="material-symbols-outlined" style="font-size:13px;vertical-align:middle;">location_searching</span> Share Location';
+        },
+        { enableHighAccuracy: true, timeout: 10000 }
+    );
+});
+</script>
+<script async defer
+        src="https://maps.googleapis.com/maps/api/js?key=@Model.BrowserApiKey&callback=initBrowseMap"></script>
+}

@@ -1,24 +1,25 @@
 @model CateringApp.Models.ViewModels.MenuItemEditViewModel
 @{
-    ViewData["Title"] = "Menü Öğesi Düzenle";
+    ViewData["Title"] = "Edit Menu Item";
 }
 
-<div class="page-header">
+<div class="page-header" style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:12px;">
     <div>
-        <h1 class="page-title">✏️ Menü Öğesini Düzenle</h1>
-        <p class="page-subtitle">@Model.Name</p>
+        <p style="font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.18em; text-transform:uppercase; color:var(--amber); margin:0 0 4px;">Caterer Panel</p>
+        <h1 class="page-title" style="font-family:'Playfair Display',serif; margin:0;">Edit Menu Item</h1>
+        <p class="page-subtitle" style="margin:4px 0 0;">@Model.Name</p>
     </div>
-    <a asp-controller="Caterer" asp-action="Menu" class="btn btn-ghost btn-sm">← Menüme Dön</a>
+    <a asp-controller="Caterer" asp-action="Menu" class="btn btn-ghost btn-sm">Back to Menu</a>
 </div>
 
-<div class="card" style="max-width: 540px;">
+<div class="card" style="max-width:540px;">
     <div class="card-header">
-        <span class="card-title">Öğe Bilgileri</span>
+        <span class="card-title">Item Details</span>
     </div>
 
     <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
 
-    <form asp-action="EditMenuItem" method="post">
+    <form asp-action="EditMenuItem" method="post" enctype="multipart/form-data">
         @Html.AntiForgeryToken()
         <input asp-for="Id" type="hidden" />
 
@@ -40,14 +41,28 @@
             <span asp-validation-for="BasePrice" class="field-validation-error"></span>
         </div>
 
-        <div class="form-check" style="margin-bottom: 1.5rem; display: flex; align-items: center; gap: .5rem; font-size: .9rem; color: var(--text-secondary);">
-            <input asp-for="IsAvailable" type="checkbox" />
-            <label asp-for="IsAvailable">Müsait</label>
+        <div class="form-check" style="margin-bottom:1.5rem; display:flex; align-items:center; gap:.5rem; font-size:.9rem; color:var(--ink-mid);">
+            <input asp-for="IsAvailable" type="checkbox" style="accent-color:var(--amber);" />
+            <label asp-for="IsAvailable" style="font-family:'Source Serif 4',serif; font-style:italic;">Available</label>
         </div>
 
-        <div style="display: flex; gap: .75rem;">
-            <button type="submit" class="btn btn-primary">Güncelle</button>
-            <a asp-controller="Caterer" asp-action="Menu" class="btn btn-ghost">İptal</a>
+        <div class="form-group">
+            <label asp-for="Image" class="form-label"></label>
+            @if (!string.IsNullOrEmpty(Model.ExistingImageUrl))
+            {
+                <div style="margin-bottom:8px;">
+                    <img src="@Model.ExistingImageUrl" alt="Current image" style="max-height:100px; max-width:180px; border:1px solid #c8c8c8; object-fit:cover;" />
+                    <p style="font-family:'Source Serif 4',serif; font-size:11px; font-style:italic; color:#6a6a6a; margin:4px 0 0;">Upload a new image to replace this one.</p>
+                </div>
+            }
+            <input asp-for="Image" type="file" accept="image/*" class="form-control" style="padding:6px;" />
+            <input type="hidden" asp-for="ExistingImageUrl" />
+            <span asp-validation-for="Image" class="field-validation-error"></span>
+        </div>
+
+        <div style="display:flex; gap:.75rem;">
+            <button type="submit" class="btn btn-primary">Update</button>
+            <a asp-controller="Caterer" asp-action="Menu" class="btn btn-ghost">Cancel</a>
         </div>
     </form>
 </div>

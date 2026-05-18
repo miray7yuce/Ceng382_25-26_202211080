@@ -4,19 +4,32 @@
     Layout = "_Layout";
 }
 
-<div class="no-print" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
-    <h1 class="page-title">📄 Hizmet Sözleşmesi</h1>
-    <div style="display:flex; gap:.5rem;">
-        <button onclick="window.print()" class="btn btn-primary btn-sm">🖨 PDF Olarak Yazdır</button>
+<div class="no-print" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; border-bottom:3px double #0a0a0a; padding-bottom:14px;">
+    <div>
+        <div style="font-family:'Libre Baskerville',Georgia,serif; font-size:10px; font-weight:700; letter-spacing:0.18em; text-transform:uppercase; color:#1a1a1a; margin-bottom:4px;">Legal Document</div>
+        <h1 style="font-family:'Playfair Display',Georgia,serif; font-size:1.5rem; font-weight:700; color:#1a1a1a;">Hizmet Sözleşmesi</h1>
+    </div>
+    <div style="display:flex; gap:8px;">
+        <button onclick="window.print()"
+                style="display:flex; align-items:center; gap:6px; padding:8px 16px; background:#0a0a0a; color:#f8f6f1; border:none; cursor:pointer; font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; transition:background .18s;"
+                onmouseover="this.style.background='#1a1a1a'" onmouseout="this.style.background='#0a0a0a'">
+            <span class="material-symbols-outlined" style="font-size:14px;">print</span> PDF Olarak Yazdır
+        </button>
         <a asp-controller="Payment" asp-action="Receipt" asp-route-orderId="@Model.OrderId"
-           class="btn btn-ghost btn-sm">← Fişe Dön</a>
+           style="display:flex; align-items:center; gap:6px; padding:8px 16px; border:1px solid #c8c8c8; color:#3a3a3a; text-decoration:none; font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; transition:background .18s;"
+           onmouseover="this.style.background='#f0ede6'" onmouseout="this.style.background='transparent'">
+            ← Fişe Dön
+        </a>
     </div>
 </div>
 
 <div class="agreement-wrapper">
     <div class="agreement-doc">
         <div class="agreement-header">
-            <div class="agreement-logo">yummy-yey</div>
+            <div class="agreement-logo">
+                <img src="~/images/yummyyey-logo.png" alt="Yummy-Yey" class="masthead-logo-img" style="height:36px; filter:brightness(0) invert(1);" />
+                <span>Yummy-Yey</span>
+            </div>
             <div class="agreement-title">CATERING HİZMET SÖZLEŞMESİ</div>
             <div class="agreement-subtitle">Online Sipariş Hizmet Anlaşması</div>
         </div>
@@ -41,7 +54,7 @@
             <section class="agreement-section">
                 <h3>1. TARAFLAR</h3>
                 <p>
-                    Bu sözleşme, <strong>yummy-yey Online Catering Platformu</strong> ("Platform") aracılığıyla
+                    Bu sözleşme, <strong>Yummy-Yey Online Catering Platformu</strong> ("Platform") aracılığıyla
                     <strong>@Model.CatererName</strong> ("Hizmet Sağlayıcı") ile
                     <strong>@Model.CustomerName</strong> ("<strong>@Model.CustomerEmail</strong>") ("Müşteri")
                     arasında, aşağıda belirtilen koşullarda düzenlenmiştir.
@@ -66,7 +79,7 @@
                         {
                             <tr>
                                 <td>@item.MenuItemName</td>
-                                <td style="font-size:.8em; color:#555;">
+                                <td style="font-size:.8em; color:#3a3a3a; font-style:italic;">
                                     @(item.SelectedOptionLabels.Any() ? string.Join(", ", item.SelectedOptionLabels) : "—")
                                 </td>
                                 <td style="text-align:center;">@item.Quantity</td>
@@ -78,7 +91,7 @@
                     <tfoot>
                         <tr>
                             <td colspan="4" style="text-align:right; font-weight:700;">GENEL TOPLAM</td>
-                            <td style="text-align:right; font-weight:700; color:#f97316;">₺@Model.TotalAmount.ToString("N2")</td>
+                            <td style="text-align:right; font-weight:700; color:#1a1a1a;">₺@Model.TotalAmount.ToString("N2")</td>
                         </tr>
                     </tfoot>
                 </table>
@@ -132,7 +145,7 @@
                 <div class="sig-block">
                     <div class="sig-title">HİZMET SAĞLAYICI</div>
                     <div class="sig-name">@Model.CatererName</div>
-                    <div class="sig-email">yummy-yey Platformu Aracılığıyla</div>
+                    <div class="sig-email">Yummy-Yey Platformu Aracılığıyla</div>
                     <div class="sig-line"></div>
                     <div class="sig-label">İmza / Dijital Onay</div>
                     <div class="sig-date">@Model.OrderDate.ToString("dd/MM/yyyy")</div>
@@ -150,9 +163,9 @@
             </div>
 
             <div class="agreement-footer">
-                <p>Bu sözleşme yummy-yey Online Catering Platformu tarafından otomatik olarak oluşturulmuştur.</p>
+                <p>Bu sözleşme Yummy-Yey Online Catering Platformu tarafından otomatik olarak oluşturulmuştur.</p>
                 <p>Sözleşme No: AGR-@Model.OrderCode | Oluşturulma: @DateTime.UtcNow.ToString("dd/MM/yyyy HH:mm") UTC</p>
-                <p style="margin-top:.5rem; color:#999; font-size:.75em;">
+                <p style="margin-top:.5rem; color:#c8c8c8; font-size:.75em;">
                     ⚠️ Bu belge simülasyon amaçlıdır. Gerçek hukuki bağlayıcılığı yoktur.
                 </p>
             </div>
@@ -164,86 +177,178 @@
 <style>
 .agreement-wrapper { display: flex; justify-content: center; padding: 0 0 3rem; }
 .agreement-doc {
-    background: #fff;
-    color: #111;
+    background: #f8f6f1;
+    color: #0a0a0a;
     width: 100%;
     max-width: 760px;
-    border-radius: 4px;
-    box-shadow: 0 4px 40px rgba(0,0,0,.5);
+    border: 2px solid #0a0a0a;
+    box-shadow: none;
+    border-radius: 0;
 }
 .agreement-header {
-    background: linear-gradient(135deg, #0d1117, #1c2333);
-    color: #fff;
+    background: #0a0a0a;
+    color: #f8f6f1;
     text-align: center;
-    padding: 2rem 1.5rem 1.5rem;
-    border-bottom: 4px solid #f97316;
+    padding: 28px 24px 20px;
+    border-bottom: 4px solid #1a1a1a;
 }
-.agreement-logo { font-size: 1.5rem; font-weight: 800; letter-spacing: 2px; margin-bottom: .5rem; color: #f97316; }
-.agreement-title { font-size: 1.1rem; font-weight: 700; letter-spacing: 3px; margin-bottom: .25rem; }
-.agreement-subtitle { font-size: .8rem; opacity: .6; letter-spacing: 1px; }
+.agreement-logo {
+    font-family: 'Cinzel Decorative', Georgia, serif;
+    font-size: 1.6rem;
+    letter-spacing: 0.02em;
+    margin-bottom: 8px;
+    color: #f8f6f1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+}
+.agreement-title {
+    font-family: 'Libre Baskerville', Georgia, serif;
+    font-size: .85rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+    color: #f8f6f1;
+}
+.agreement-subtitle {
+    font-family: 'Source Serif 4', Georgia, serif;
+    font-size: .8rem;
+    font-style: italic;
+    opacity: 0.55;
+    letter-spacing: 0.05em;
+}
 
-.agreement-body { padding: 2rem; }
-.agreement-meta { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 6px; padding: .75rem 1rem; margin-bottom: 1.5rem; }
-.meta-row { display: flex; justify-content: space-between; padding: .25rem 0; font-size: .875rem; }
-.meta-key { color: #6b7280; font-weight: 500; }
-.meta-val { font-weight: 600; }
+.agreement-body { padding: 28px 32px; }
+.agreement-meta {
+    background: #f0ede6;
+    border: 1px solid #c8c8c8;
+    padding: 12px 16px;
+    margin-bottom: 24px;
+    border-radius: 0;
+}
+.meta-row { display: flex; justify-content: space-between; padding: 4px 0; font-size: .875rem; border-bottom: 1px solid #c8c8c8; }
+.meta-row:last-child { border-bottom: none; }
+.meta-key { font-family: 'Libre Baskerville', serif; font-size: .75rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #c8c8c8; }
+.meta-val { font-family: 'Playfair Display', serif; font-weight: 700; color: #0a0a0a; }
 
-.agreement-section { margin-bottom: 1.5rem; }
-.agreement-section h3 { font-size: .95rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; padding-bottom: .4rem; border-bottom: 2px solid #f97316; margin-bottom: .75rem; color: #111; }
-.agreement-section p { font-size: .875rem; line-height: 1.7; color: #374151; margin-bottom: .4rem; }
+.agreement-section { margin-bottom: 20px; }
+.agreement-section h3 {
+    font-family: 'Libre Baskerville', Georgia, serif;
+    font-size: .8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    padding-bottom: 6px;
+    border-bottom: 2px solid #0a0a0a;
+    margin-bottom: 12px;
+    color: #0a0a0a;
+}
+.agreement-section p {
+    font-family: 'Source Serif 4', Georgia, serif;
+    font-size: .875rem;
+    line-height: 1.7;
+    color: #3a3a3a;
+    margin-bottom: 6px;
+}
 
-.agreement-table { width: 100%; border-collapse: collapse; font-size: .85rem; margin-top: .5rem; }
-.agreement-table th { background: #f3f4f6; padding: .5rem .75rem; text-align: left; font-weight: 600; border: 1px solid #e5e7eb; }
-.agreement-table td { padding: .5rem .75rem; border: 1px solid #e5e7eb; }
-.agreement-table tfoot td { background: #f9fafb; border-top: 2px solid #111; }
+.agreement-table { width: 100%; border-collapse: collapse; font-size: .85rem; margin-top: 8px; }
+.agreement-table th {
+    background: #f0ede6;
+    padding: 8px 12px;
+    text-align: left;
+    font-family: 'Libre Baskerville', serif;
+    font-size: .7rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #3a3a3a;
+    border-bottom: 2px solid #0a0a0a;
+    border-right: 1px solid #c8c8c8;
+}
+.agreement-table th:last-child { border-right: none; }
+.agreement-table td {
+    padding: 8px 12px;
+    border-bottom: 1px solid #c8c8c8;
+    border-right: 1px solid #c8c8c8;
+    font-family: 'Source Serif 4', serif;
+    font-size: .875rem;
+    color: #0a0a0a;
+}
+.agreement-table td:last-child { border-right: none; }
+.agreement-table tfoot td {
+    background: #f0ede6;
+    border-top: 2px solid #0a0a0a;
+    font-family: 'Libre Baskerville', serif;
+    font-weight: 700;
+    font-size: .8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+}
 
-.agreement-list { padding-left: 1.25rem; }
-.agreement-list li { font-size: .875rem; color: #374151; padding: .2rem 0; line-height: 1.6; }
+.agreement-list { padding-left: 20px; }
+.agreement-list li {
+    font-family: 'Source Serif 4', Georgia, serif;
+    font-size: .875rem;
+    color: #3a3a3a;
+    padding: 3px 0;
+    line-height: 1.6;
+}
 
 .agreement-signatures {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 2rem;
-    margin: 2rem 0;
-    padding-top: 1rem;
-    border-top: 1px dashed #d1d5db;
+    gap: 32px;
+    margin: 28px 0;
+    padding-top: 20px;
+    border-top: 1px solid #c8c8c8;
 }
 .sig-block { text-align: center; }
-.sig-title { font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; color: #9ca3af; margin-bottom: .5rem; }
-.sig-name { font-weight: 700; font-size: .9rem; }
-.sig-email { font-size: .75rem; color: #6b7280; margin-bottom: .75rem; }
-.sig-line { border-bottom: 2px solid #111; margin: .75rem auto; width: 80%; }
-.sig-label { font-size: .7rem; color: #9ca3af; }
-.sig-date { font-size: .75rem; font-weight: 600; margin-top: .25rem; }
+.sig-title {
+    font-family: 'Libre Baskerville', serif;
+    font-size: .7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    color: #1a1a1a;
+    margin-bottom: 8px;
+}
+.sig-name { font-family: 'Playfair Display', serif; font-weight: 700; font-size: .95rem; color: #0a0a0a; }
+.sig-email { font-family: 'Source Serif 4', serif; font-size: .75rem; font-style: italic; color: #3a3a3a; margin-bottom: 12px; }
+.sig-line { border-bottom: 1px solid #0a0a0a; margin: 12px auto; width: 80%; }
+.sig-label { font-family: 'Libre Baskerville', serif; font-size: .65rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #c8c8c8; }
+.sig-date { font-family: 'Libre Baskerville', serif; font-size: .75rem; font-weight: 700; color: #0a0a0a; margin-top: 4px; }
 
-.agreement-stamp { display: flex; justify-content: flex-end; margin: 1rem 0; }
+.agreement-stamp { display: flex; justify-content: flex-end; margin: 12px 0; }
 .stamp-circle {
     width: 90px; height: 90px;
-    border: 4px solid rgba(249,115,22,.5);
+    border: 3px solid rgba(26,26,26,.5);
     border-radius: 50%;
     display: flex; align-items: center; justify-content: center;
     transform: rotate(-15deg);
-    opacity: .7;
+    opacity: .65;
 }
 .stamp-inner { text-align: center; }
-.stamp-inner > div:first-child { font-size: 1.5rem; color: #f97316; }
-.stamp-text { font-size: .65rem; font-weight: 800; letter-spacing: 2px; color: #f97316; }
+.stamp-inner > div:first-child { font-size: 1.4rem; color: #1a1a1a; }
+.stamp-text { font-family: 'Libre Baskerville', serif; font-size: .6rem; font-weight: 800; letter-spacing: 0.2em; color: #1a1a1a; }
 
 .agreement-footer {
     text-align: center;
-    border-top: 1px solid #e5e7eb;
-    padding-top: 1rem;
+    border-top: 1px solid #c8c8c8;
+    padding-top: 14px;
+    font-family: 'Source Serif 4', Georgia, serif;
     font-size: .78rem;
-    color: #9ca3af;
+    color: #c8c8c8;
+    font-style: italic;
     line-height: 1.6;
 }
 
 @@media print {
     .no-print { display: none !important; }
-    .app-shell > nav, .app-shell > div > aside, footer { display: none !important; }
-    .main-content { padding-top: 0 !important; }
-    .page-content { margin-left: 0 !important; }
-    .agreement-doc { box-shadow: none; }
+    header, footer, aside { display: none !important; }
+    body { background: #f8f6f1 !important; }
+    .agreement-doc { border: 2px solid #0a0a0a !important; }
     .agreement-wrapper { padding: 0; }
 }
 </style>

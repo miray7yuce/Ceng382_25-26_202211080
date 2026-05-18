@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Http;
 
 namespace CateringApp.Models.ViewModels
 {
@@ -20,11 +21,15 @@ namespace CateringApp.Models.ViewModels
 
         [Display(Name = "Müsait mi?")]
         public bool IsAvailable { get; set; } = true;
+
+        [Display(Name = "Görsel")]
+        public IFormFile? Image { get; set; }
     }
 
     public class MenuItemEditViewModel : MenuItemCreateViewModel
     {
         public int Id { get; set; }
+        public string? ExistingImageUrl { get; set; }
     }
 
     public class CatererSetupViewModel

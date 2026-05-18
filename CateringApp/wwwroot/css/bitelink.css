@@ -1,0 +1,511 @@
+/* ==============================================
+   YUMMY-YEY — Editorial Newspaper Design System
+   Palette: Black & White editorial — no colour
+   ============================================== */
+
+:root {
+    color-scheme: light only;
+
+    /* ── Monochrome editorial palette ── */
+    --color-dark:   #0a0a0a;   /* near-black — dark backgrounds */
+    --color-forest: #1a1a1a;   /* dark ink — primary CTA */
+    --color-earth:  #6a6a6a;   /* mid grey — secondary/borders */
+    --color-sage:   #c8c8c8;   /* light grey — hover highlights */
+    --color-moss:   #3a3a3a;   /* dark grey — success states */
+    --color-paper:  #f8f6f1;   /* warm white — page bg */
+    --color-ink:    #1a1a1a;   /* near-black — body text */
+    --color-rule:   #1a1a1a;   /* dark — dividers */
+
+    /* ── Component aliases (keep for backward compat) ── */
+    --ink:         #1a1a1a;
+    --ink-mid:     #3a3a3a;
+    --ink-light:   #6a6a6a;
+    --paper:       #f8f6f1;
+    --paper-warm:  #f0ede6;
+    --paper-white: #ffffff;
+
+    --amber:       #1a1a1a;
+    --amber-dark:  #0a0a0a;
+    --rule:        #1a1a1a;
+    --rule-light:  #c8c8c8;
+
+    --color-primary:       #1a1a1a;
+    --color-primary-hover: #0a0a0a;
+    --color-secondary:     #6a6a6a;
+    --bg-primary:          #f8f6f1;
+    --bg-secondary:        #f0ede6;
+    --bg-base:             #f8f6f1;
+    --bg-card:             #ffffff;
+    --bg-hover:            #f0ede6;
+
+    --accent:       #1a1a1a;
+    --accent-dark:  #0a0a0a;
+    --accent-light: #e0ddd6;
+
+    --text-primary:   #1a1a1a;
+    --text-secondary: #3a3a3a;
+    --text-muted:     #6a6a6a;
+
+    --border:        #c8c8c8;
+    --border-strong: #6a6a6a;
+    --border-accent: #1a1a1a;
+
+    --success: #3a3a3a;
+    --danger:  #1a1a1a;
+    --warning: #6a6a6a;
+    --info:    #1a1a1a;
+
+    --nav-height:    48px;
+    --sidebar-width: 260px;
+    --radius:        0px;
+    --radius-sm:     0px;
+    --shadow:        none;
+    --transition:    0.15s ease;
+
+    --font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
+    --font-body:    'Source Serif 4', Georgia, 'Times New Roman', serif;
+    --font-label:   'Libre Baskerville', Georgia, serif;
+    --font-main:    'Source Serif 4', Georgia, serif;
+    --font-fraktur: 'Cinzel Decorative', Georgia, serif;
+    --font-mono:    'Courier New', Courier, monospace;
+}
+
+/* ── Base ── */
+html { scroll-behavior: smooth; }
+
+body {
+    background: var(--paper) !important;
+    font-family: var(--font-body) !important;
+    color: var(--ink) !important;
+    font-size: 17px;
+    line-height: 1.6;
+}
+
+/* ── Material Symbols ── */
+.material-symbols-outlined {
+    font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    display: inline-block;
+    line-height: 1;
+    vertical-align: middle;
+}
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: var(--paper-warm); }
+::-webkit-scrollbar-thumb { background: var(--rule-light); }
+::-webkit-scrollbar-thumb:hover { background: var(--color-forest); }
+
+/* ── App Shell ── */
+.app-shell {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+/* ── Sidebar — dark maroon background ── */
+.sidebar {
+    background: var(--color-dark) !important;
+    border-right: 1px solid rgba(255,255,255,0.08) !important;
+    top: 0 !important;
+    width: 260px !important;
+}
+
+.sidebar-label {
+    color: rgba(255,255,255,0.4) !important;
+    font-family: var(--font-label) !important;
+    font-size: 0.62rem !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.15em !important;
+    padding: 0 1rem !important;
+    font-variant: small-caps !important;
+}
+
+.sidebar-link {
+    color: rgba(255,255,255,0.65) !important;
+    border-radius: 0 !important;
+    font-family: var(--font-label) !important;
+    font-size: 0.82rem !important;
+    border-left: 3px solid transparent !important;
+    padding-left: calc(1rem - 3px) !important;
+}
+
+.sidebar-link:hover {
+    background: rgba(200,200,200,0.1) !important;
+    color: var(--paper) !important;
+    border-left-color: var(--color-sage) !important;
+}
+
+.sidebar-link.active,
+.sidebar-link:focus {
+    border-left: 3px solid var(--color-sage) !important;
+    background: rgba(200,200,200,0.15) !important;
+    color: var(--paper) !important;
+    font-weight: 700;
+}
+
+.sidebar-divider {
+    background: rgba(255,255,255,0.08) !important;
+}
+
+/* ── Main content offset ── */
+.main-content {
+    padding-top: var(--nav-height);
+}
+
+.page-content {
+    margin-left: var(--sidebar-width);
+    padding: 2rem 2.5rem;
+}
+
+/* ── Footer — dark maroon colophon ── */
+footer {
+    background: var(--color-dark) !important;
+    border-top: 3px double rgba(255,255,255,0.12) !important;
+    color: rgba(255,255,255,0.6) !important;
+    margin-top: auto;
+    font-family: var(--font-label);
+    font-size: 0.78rem;
+}
+
+footer a { color: var(--color-sage) !important; }
+
+/* ── Horizontal rules — newspaper style ── */
+.rule-double {
+    border: none;
+    border-top: 3px double var(--color-rule);
+    margin: 1.25rem 0;
+}
+.rule-single {
+    border: none;
+    border-top: 1px solid var(--color-rule);
+    margin: 1rem 0;
+}
+.rule-light {
+    border: none;
+    border-top: 1px solid var(--rule-light);
+    margin: 0.75rem 0;
+}
+
+/* ── Cards — flat ruled-paper style ── */
+.card {
+    background: var(--paper-white) !important;
+    border: 1px solid var(--rule-light) !important;
+    border-top: 2px solid var(--color-rule) !important;
+    box-shadow: 0 1px 3px rgba(10,10,10,0.08) !important;
+    border-radius: 0 !important;
+    padding: 1.5rem !important;
+}
+
+.card:hover {
+    border-top-color: var(--color-forest) !important;
+    border-color: var(--border-strong) !important;
+    box-shadow: none !important;
+}
+
+.card-header {
+    border-bottom: 1px solid var(--rule-light) !important;
+    padding-bottom: 0.75rem !important;
+    margin-bottom: 1rem !important;
+}
+
+.card-title {
+    color: var(--ink) !important;
+    font-family: var(--font-display) !important;
+    font-size: 1.1rem !important;
+}
+
+/* ── Stat Cards ── */
+.stat-card {
+    background: var(--paper-white) !important;
+    border: 1px solid var(--rule-light) !important;
+    border-top: 2px solid var(--color-rule) !important;
+    box-shadow: 0 1px 3px rgba(10,10,10,0.08) !important;
+    border-radius: 0 !important;
+}
+.stat-card:hover {
+    border-top-color: var(--color-forest) !important;
+    transform: none;
+    box-shadow: none !important;
+}
+.stat-icon {
+    background: var(--accent-light) !important;
+    color: var(--color-forest) !important;
+    border-radius: 0 !important;
+}
+.stat-info .stat-value { color: var(--ink) !important; font-family: var(--font-display); }
+.stat-info .stat-label { color: var(--ink-mid) !important; font-family: var(--font-label); font-size: 0.72rem; }
+
+/* ── Buttons — editorial flat style ── */
+.btn-primary {
+    background: var(--color-forest) !important;
+    border: 1px solid var(--color-forest) !important;
+    color: var(--paper) !important;
+    border-radius: 0 !important;
+    font-family: var(--font-label) !important;
+    font-size: 0.8rem !important;
+    letter-spacing: 0.08em !important;
+    padding: 0.55rem 1.35rem !important;
+    text-transform: uppercase !important;
+}
+.btn-primary:hover {
+    background: var(--color-dark) !important;
+    border-color: var(--color-dark) !important;
+    color: var(--paper-white) !important;
+}
+
+.btn-ghost {
+    color: var(--ink-mid) !important;
+    border: 1px solid var(--rule-light) !important;
+    background: transparent !important;
+    border-radius: 0 !important;
+    font-family: var(--font-label) !important;
+    font-size: 0.8rem !important;
+    letter-spacing: 0.08em !important;
+    padding: 0.55rem 1.35rem !important;
+}
+.btn-ghost:hover {
+    background: var(--paper-warm) !important;
+    color: var(--ink) !important;
+    border-color: var(--color-earth) !important;
+}
+
+.btn-outline {
+    color: var(--color-forest) !important;
+    border: 1px solid var(--color-forest) !important;
+    background: transparent !important;
+    border-radius: 0 !important;
+    font-family: var(--font-label) !important;
+    font-size: 0.8rem !important;
+}
+.btn-outline:hover {
+    background: var(--color-forest) !important;
+    color: var(--paper-white) !important;
+}
+
+.btn-danger {
+    background: transparent !important;
+    color: var(--danger) !important;
+    border: 1px solid var(--danger) !important;
+    border-radius: 0 !important;
+    font-family: var(--font-label) !important;
+    font-size: 0.8rem !important;
+}
+.btn-danger:hover { background: rgba(26,26,26,0.08) !important; }
+
+/* ── Data Table — broadsheet ruled style ── */
+.data-table { border-collapse: collapse; width: 100%; }
+
+.data-table th {
+    background: var(--paper-warm) !important;
+    color: var(--ink-mid) !important;
+    border-bottom: 2px solid var(--color-rule) !important;
+    font-family: var(--font-label) !important;
+    font-size: 0.7rem !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.12em !important;
+    padding: 0.6rem 1rem !important;
+}
+
+.data-table td {
+    color: var(--ink) !important;
+    border-bottom: 1px solid var(--rule-light) !important;
+    font-family: var(--font-body) !important;
+    font-size: 0.875rem !important;
+    padding: 0.7rem 1rem !important;
+}
+
+.data-table tbody tr:hover {
+    background: var(--paper-warm) !important;
+}
+
+/* ── Badges — small-caps editorial labels ── */
+.badge {
+    border-radius: 2px;
+    font-family: var(--font-label);
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0.15rem 0.5rem;
+    border: 1px solid currentColor;
+}
+.badge-success { background: transparent !important; color: var(--color-moss) !important; border-color: var(--color-moss) !important; }
+.badge-warning { background: transparent !important; color: var(--color-earth) !important; border-color: var(--color-earth) !important; }
+.badge-info    { background: transparent !important; color: var(--color-forest) !important; border-color: var(--color-forest) !important; }
+.badge-danger  { background: transparent !important; color: var(--danger)       !important; border-color: var(--danger)       !important; }
+.badge-accent  { background: transparent !important; color: var(--color-sage)   !important; border-color: var(--color-sage)   !important; }
+
+/* ── Alerts — editorial notice boxes ── */
+.alert-success { background: rgba(58,58,58,0.05)  !important; border: 1px solid var(--color-moss)   !important; border-left: 3px solid var(--color-moss)   !important; color: #3a3a3a !important; border-radius: 0 !important; }
+.alert-danger,
+.alert-error   { background: rgba(26,26,26,0.06)    !important; border: 1px solid var(--danger)        !important; border-left: 3px solid var(--danger)        !important; color: var(--danger) !important; border-radius: 0 !important; }
+.alert-warning { background: rgba(106,106,106,0.06)   !important; border: 1px solid var(--color-earth)   !important; border-left: 3px solid var(--color-earth)   !important; color: var(--color-earth) !important; border-radius: 0 !important; }
+.alert-info    { background: rgba(26,26,26,0.06)     !important; border: 1px solid var(--color-forest)  !important; border-left: 3px solid var(--color-forest)  !important; color: var(--color-forest) !important; border-radius: 0 !important; }
+
+/* ── Form Controls — editorial input style ── */
+.form-control,
+.form-control:not(select) {
+    background: var(--paper-white) !important;
+    border: none !important;
+    border-bottom: 1px solid var(--ink) !important;
+    color: var(--ink) !important;
+    border-radius: 0 !important;
+    font-family: var(--font-body) !important;
+    font-size: 0.9rem !important;
+    min-height: 48px !important;
+    padding: 0.65rem 0 !important;
+    box-shadow: none !important;
+}
+.form-control::placeholder { color: var(--ink-light) !important; font-style: italic; }
+.form-control:focus {
+    border-bottom: 2px solid var(--color-forest) !important;
+    box-shadow: none !important;
+    outline: none !important;
+}
+
+/* ── Validation ── */
+.validation-summary-errors {
+    background: rgba(26,26,26,0.06) !important;
+    border: 1px solid var(--danger) !important;
+    border-left: 3px solid var(--danger) !important;
+    color: var(--danger) !important;
+    border-radius: 0 !important;
+    font-family: var(--font-label) !important;
+    font-size: 0.82rem !important;
+}
+.field-validation-error { color: var(--danger) !important; font-family: var(--font-label) !important; font-size: 0.78rem !important; }
+
+/* ── Page Header ── */
+.page-header {
+    border-bottom: 3px double var(--color-rule);
+    padding-bottom: 1rem;
+    margin-bottom: 1.5rem;
+}
+.page-title {
+    color: var(--ink) !important;
+    font-family: var(--font-display) !important;
+    font-size: 1.75rem !important;
+}
+.page-subtitle { color: var(--ink-mid) !important; font-family: var(--font-body) !important; font-style: italic; }
+
+/* ── Cart Nav Badge ── */
+.cart-badge {
+    position: absolute;
+    top: -4px; right: -6px;
+    background: var(--color-forest);
+    color: var(--paper-white);
+    font-size: 0.6rem;
+    font-weight: 700;
+    font-family: var(--font-label);
+    min-width: 16px;
+    height: 16px;
+    border-radius: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 3px;
+}
+
+/* ── BL Card / BL Stat — newspaper panel ── */
+.bl-card {
+    background: var(--paper-white);
+    border: 1px solid var(--rule-light);
+    border-top: 2px solid var(--color-rule);
+    border-radius: 0;
+    box-shadow: 0 1px 3px rgba(10,10,10,0.08);
+}
+.bl-card:hover {
+    border-top-color: var(--color-forest);
+    transition: border-top-color 0.15s;
+    box-shadow: none;
+}
+
+.bl-stat {
+    background: var(--paper-white);
+    border: 1px solid var(--rule-light);
+    border-top: 2px solid var(--color-rule);
+    border-radius: 0;
+    padding: 1.25rem;
+    box-shadow: 0 1px 3px rgba(10,10,10,0.08);
+    transition: border-top-color 0.15s;
+}
+.bl-stat:hover { border-top-color: var(--color-forest); box-shadow: none; }
+
+/* ── Navbar — dark maroon top bar ── */
+.navbar {
+    background: var(--color-dark) !important;
+    border-bottom: 1px solid rgba(255,255,255,0.08) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+
+.navbar-brand {
+    color: var(--paper) !important;
+    font-family: var(--font-fraktur) !important;
+    font-size: 1.5rem !important;
+}
+.navbar-brand .brand-icon { background: var(--color-forest) !important; }
+.navbar-brand .brand-dot  { color: var(--color-sage) !important; }
+
+.navbar-nav .nav-link {
+    color: rgba(245,240,232,0.7) !important;
+    font-family: var(--font-label) !important;
+    font-size: 0.75rem !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.08em !important;
+}
+.navbar-nav .nav-link:hover,
+.navbar-nav .nav-link.active {
+    background: rgba(200,200,200,0.15) !important;
+    color: var(--paper) !important;
+}
+
+.navbar-avatar { background: var(--color-forest) !important; }
+
+/* ── Responsive ── */
+@media (max-width: 1024px) {
+    .sidebar { display: none !important; }
+    .page-content { margin-left: 0 !important; padding: 1rem !important; }
+}
+
+@media (max-width: 768px) {
+    .stat-grid { grid-template-columns: 1fr 1fr; }
+}
+
+/* ── Logo + Wordmark ── */
+.masthead-logo-img {
+    height: 40px;
+    width: auto;
+    display: inline-block;
+    vertical-align: middle;
+    filter: brightness(0) invert(1);
+    flex-shrink: 0;
+}
+
+.masthead-logo-text {
+    font-family: 'Cinzel Decorative', Georgia, serif;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+}
+
+.login-logo .masthead-logo-img,
+.register-logo .masthead-logo-img {
+    height: 48px;
+    filter: brightness(0) invert(1);
+}
+
+.receipt-logo .masthead-logo-img {
+    height: 44px;
+    filter: brightness(0);
+}
+
+.footer-logo .masthead-logo-img {
+    height: 36px;
+    filter: brightness(0) invert(1);
+}
+
+@media (max-width: 768px) {
+    .masthead-logo-img { height: 32px; }
+    .login-logo .masthead-logo-img,
+    .register-logo .masthead-logo-img { height: 36px; }
+}

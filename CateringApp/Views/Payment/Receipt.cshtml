@@ -1,182 +1,227 @@
 @model CateringApp.Models.ViewModels.ReceiptViewModel
 @{
-    ViewData["Title"] = "Sipariş Fişi";
+    ViewData["Title"] = "Order Confirmed";
     Layout = "_Layout";
 }
 
-<div class="page-header no-print">
+@section Styles {
+<style>
+    @@media print {
+        .no-print { display: none !important; }
+        header, footer, aside { display: none !important; }
+        body { background: #ffffff !important; }
+        .receipt-doc { border: 2px solid #0a0a0a !important; max-width: 100% !important; }
+    }
+</style>
+}
+
+<!-- Action bar (no-print) -->
+<div style="border-bottom:3px double #0a0a0a; padding-bottom:14px; margin-bottom:24px;" class="no-print flex flex-col md:flex-row md:items-end justify-between gap-3">
     <div>
-        <h1 class="page-title">✅ Sipariş Onaylandı!</h1>
-        <p class="page-subtitle">Siparişiniz başarıyla alındı. Aşağıda sipariş detaylarınızı görebilirsiniz.</p>
+        <div style="font-family:'Libre Baskerville',Georgia,serif; font-size:10px; font-weight:700; letter-spacing:0.18em; text-transform:uppercase; color:#1a1a1a; margin-bottom:4px;">Order Complete</div>
+        <h2 style="font-family:'Playfair Display',Georgia,serif; font-size:1.75rem; font-weight:700; color:#1a1a1a; line-height:1.2;">Order Confirmed!</h2>
     </div>
-    <div style="display:flex; gap:.5rem;">
-        <button onclick="window.print()" class="btn btn-ghost btn-sm no-print">🖨 Yazdır</button>
-        <a asp-controller="Payment" asp-action="Agreement" asp-route-orderId="@Model.OrderId"
-           class="btn btn-primary btn-sm no-print" target="_blank">📄 Sözleşme</a>
-        <a asp-controller="Home" asp-action="Index" class="btn btn-ghost btn-sm no-print">Ana Sayfa</a>
+    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <a asp-controller="Payment" asp-action="ReceiptPdf" asp-route-orderId="@Model.OrderId"
+           style="display:flex; align-items:center; gap:8px; padding:8px 16px; background:#0a0a0a; color:#f8f6f1; text-decoration:none; font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; transition:background .18s;"
+           onmouseover="this.style.background='#1a1a1a'" onmouseout="this.style.background='#0a0a0a'">
+            <span class="material-symbols-outlined" style="font-size:15px;">picture_as_pdf</span>
+            Receipt PDF
+        </a>
+        <a asp-controller="Payment" asp-action="AgreementPdf" asp-route-orderId="@Model.OrderId"
+           style="display:flex; align-items:center; gap:8px; padding:8px 16px; background:#1a1a1a; color:#f8f6f1; text-decoration:none; font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; transition:background .18s;"
+           onmouseover="this.style.background='#3a3a3a'" onmouseout="this.style.background='#1a1a1a'">
+            <span class="material-symbols-outlined" style="font-size:15px;">contract</span>
+            Agreement PDF
+        </a>
+        <button onclick="window.print()"
+                style="display:flex; align-items:center; gap:8px; padding:8px 16px; border:1px solid #c8c8c8; color:#3a3a3a; background:transparent; cursor:pointer; font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; transition:background .18s;"
+                onmouseover="this.style.background='#f0ede6'" onmouseout="this.style.background='transparent'">
+            <span class="material-symbols-outlined" style="font-size:15px;">print</span>
+            Print
+        </button>
+        <a asp-controller="Payment" asp-action="Agreement" asp-route-orderId="@Model.OrderId" target="_blank"
+           style="display:flex; align-items:center; gap:8px; padding:8px 16px; border:1px solid #c8c8c8; color:#3a3a3a; text-decoration:none; font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; transition:background .18s;"
+           onmouseover="this.style.background='#f0ede6'" onmouseout="this.style.background='transparent'">
+            <span class="material-symbols-outlined" style="font-size:15px;">description</span>
+            Agreement
+        </a>
+        <a asp-controller="Home" asp-action="Index"
+           style="display:flex; align-items:center; gap:8px; padding:8px 16px; border:1px solid #c8c8c8; color:#3a3a3a; text-decoration:none; font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; transition:background .18s;"
+           onmouseover="this.style.background='#f0ede6'" onmouseout="this.style.background='transparent'">
+            <span class="material-symbols-outlined" style="font-size:15px;">home</span>
+            Home
+        </a>
     </div>
 </div>
 
-<div class="receipt-wrapper">
-    <div class="receipt">
-        <!-- Receipt Header -->
-        <div class="receipt-header">
-            <div class="receipt-brand">yummy-yey</div>
-            <div class="receipt-title">SİPARİŞ FİŞİ</div>
-            <div class="receipt-code">@Model.OrderCode</div>
+<!-- Receipt document -->
+<div style="max-width:620px; margin:0 auto;">
+    <div class="receipt-doc" style="background:#ffffff; border:2px solid #0a0a0a; border-top:4px solid #0a0a0a; padding:40px 48px; text-align:center; margin-bottom:0; box-shadow:0 3px 10px rgba(10,10,10,0.12);">
+
+        <!-- Masthead -->
+        <div class="receipt-logo" style="display:inline-flex; align-items:center; gap:10px; margin-bottom:4px;">
+            <img src="~/images/yummyyey-logo.png" alt="Yummy-Yey" class="masthead-logo-img" style="height:40px; filter:brightness(0);" />
+            <span class="masthead-logo-text" style="font-family:'Cinzel Decorative',Georgia,serif; font-size:24px; font-weight:700; color:#1a1a1a; letter-spacing:0.04em;">Yummy-Yey</span>
+        </div>
+        <div style="font-family:'Libre Baskerville',Georgia,serif; font-size:9px; font-weight:700; letter-spacing:0.2em; text-transform:uppercase; color:#1a1a1a; margin-bottom:14px;">Premium Catering Marketplace</div>
+        <div style="border-top:3px double #0a0a0a; border-bottom:3px double #0a0a0a; padding:8px 0; margin-bottom:20px;">
+            <div style="font-family:'Libre Baskerville',serif; font-size:9px; letter-spacing:0.2em; text-transform:uppercase; color:#3a3a3a;">Order Receipt</div>
         </div>
 
-        <!-- Status -->
-        <div class="receipt-status">
-            <span class="status-badge">✅ Ödeme Onaylandı</span>
+        <!-- Success mark -->
+        <div style="width:64px; height:64px; border:2px solid #1a1a1a; display:flex; align-items:center; justify-content:center; margin:0 auto 16px;">
+            <span class="material-symbols-outlined" style="font-size:36px; color:#1a1a1a; font-variation-settings:'FILL' 1;">check_circle</span>
+        </div>
+
+        <h1 style="font-family:'Playfair Display',serif; font-size:1.6rem; font-weight:700; color:#1a1a1a; margin-bottom:8px;">Order Confirmed</h1>
+        <p style="font-family:'Source Serif 4',serif; font-size:13px; font-style:italic; color:#3a3a3a; max-width:360px; margin:0 auto 24px; line-height:1.7;">
+            Your culinary experience is being prepared. A confirmation has been sent to <strong>@Model.CustomerEmail</strong>.
+        </p>
+
+        <!-- Info grid -->
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:0; border:1px solid #c8c8c8; margin-bottom:24px; text-align:left;">
+            <div style="padding:14px 18px; border-right:1px solid #c8c8c8; border-bottom:1px solid #c8c8c8;">
+                <div style="font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.15em; text-transform:uppercase; color:#1a1a1a; margin-bottom:4px;">Order Code</div>
+                <div style="font-family:'Playfair Display',serif; font-size:1.1rem; font-weight:700; color:#1a1a1a;">@Model.OrderCode</div>
+            </div>
+            <div style="padding:14px 18px; border-bottom:1px solid #c8c8c8;">
+                <div style="font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.15em; text-transform:uppercase; color:#1a1a1a; margin-bottom:4px;">Order Date</div>
+                <div style="font-family:'Playfair Display',serif; font-size:14px; font-weight:700; color:#1a1a1a;">@Model.OrderDate.ToString("dd MMM yyyy HH:mm")</div>
+            </div>
+            <div style="padding:14px 18px; border-right:1px solid #c8c8c8;">
+                <div style="font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.15em; text-transform:uppercase; color:#1a1a1a; margin-bottom:4px;">Customer</div>
+                <div style="font-family:'Source Serif 4',serif; font-size:13px; color:#1a1a1a;">@Model.CustomerName</div>
+            </div>
+            <div style="padding:14px 18px;">
+                <div style="font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.15em; text-transform:uppercase; color:#1a1a1a; margin-bottom:4px;">Caterer</div>
+                <div style="font-family:'Source Serif 4',serif; font-size:13px; color:#1a1a1a;">@Model.CatererName</div>
+            </div>
+        </div>
+
+        <!-- Action buttons (no-print) -->
+        <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:24px;" class="no-print">
+            <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center;">
+                <a asp-controller="Payment" asp-action="ReceiptPdf" asp-route-orderId="@Model.OrderId"
+                   style="flex:1; display:flex; align-items:center; justify-content:center; gap:8px; padding:12px 20px; background:#0a0a0a; color:#f8f6f1; text-decoration:none; font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; transition:background .18s; min-width:160px;"
+                   onmouseover="this.style.background='#3a3a3a'" onmouseout="this.style.background='#0a0a0a'">
+                    <span class="material-symbols-outlined" style="font-size:16px;">picture_as_pdf</span>
+                    Download Receipt (PDF)
+                </a>
+                <a asp-controller="Payment" asp-action="AgreementPdf" asp-route-orderId="@Model.OrderId"
+                   style="flex:1; display:flex; align-items:center; justify-content:center; gap:8px; padding:12px 20px; background:#1a1a1a; color:#ffffff; text-decoration:none; font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; transition:background .18s; min-width:160px;"
+                   onmouseover="this.style.background='#0a0a0a'" onmouseout="this.style.background='#1a1a1a'">
+                    <span class="material-symbols-outlined" style="font-size:16px;">contract</span>
+                    Download Agreement (PDF)
+                </a>
+                <a asp-controller="Chat" asp-action="Index" asp-route-orderId="@Model.OrderId"
+                   style="flex:1; display:flex; align-items:center; justify-content:center; gap:8px; padding:12px 20px; background:#3a3a3a; color:#ffffff; text-decoration:none; font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; transition:background .18s; min-width:160px;"
+                   onmouseover="this.style.background='#1a1a1a'" onmouseout="this.style.background='#3a3a3a'">
+                    <span class="material-symbols-outlined" style="font-size:16px;">chat</span>
+                    Chat with Caterer
+                </a>
+                <a asp-controller="Home" asp-action="Index"
+                   style="flex:1; display:flex; align-items:center; justify-content:center; gap:8px; padding:12px 20px; background:#6a6a6a; color:#ffffff; text-decoration:none; font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; transition:background .18s; min-width:160px;"
+                   onmouseover="this.style.background='#3a3a3a'" onmouseout="this.style.background='#6a6a6a'">
+                    <span class="material-symbols-outlined" style="font-size:16px;">restaurant_menu</span>
+                    Order Again
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Order details table -->
+    <div style="background:#ffffff; border:2px solid #0a0a0a; border-top:none; overflow:hidden; margin-bottom:0;">
+        <div style="padding:14px 24px; background:#0a0a0a; display:flex; align-items:center; gap:10px;">
+            <span class="material-symbols-outlined" style="font-size:16px; color:#f8f6f1;">receipt_long</span>
+            <h3 style="font-family:'Playfair Display',serif; font-size:1rem; font-weight:700; color:#f8f6f1; margin:0;">Order Details</h3>
         </div>
 
         <!-- Info rows -->
-        <div class="receipt-section">
-            <div class="receipt-row">
-                <span class="r-label">Tarih</span>
-                <span class="r-val">@Model.OrderDate.ToString("dd/MM/yyyy HH:mm")</span>
-            </div>
-            <div class="receipt-row">
-                <span class="r-label">Müşteri</span>
-                <span class="r-val">@Model.CustomerName</span>
-            </div>
-            <div class="receipt-row">
-                <span class="r-label">E-posta</span>
-                <span class="r-val">@Model.CustomerEmail</span>
-            </div>
-            <div class="receipt-row">
-                <span class="r-label">İşletme</span>
-                <span class="r-val">@Model.CatererName</span>
-            </div>
-            <div class="receipt-row">
-                <span class="r-label">Teslimat Adresi</span>
-                <span class="r-val">@Model.DeliveryAddress</span>
-            </div>
-            @if (!string.IsNullOrEmpty(Model.MaskedCardNumber))
-            {
-                <div class="receipt-row">
-                    <span class="r-label">Kart</span>
-                    <span class="r-val">@Model.MaskedCardNumber</span>
+        <div style="padding:20px 24px; border-bottom:1px solid #c8c8c8;">
+            <div style="display:flex; flex-direction:column; gap:8px;">
+                <div style="display:flex; justify-content:space-between; gap:16px; padding-bottom:6px; border-bottom:1px solid #f0ede6;">
+                    <span style="font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.15em; text-transform:uppercase; color:#c8c8c8;">Customer</span>
+                    <span style="font-family:'Source Serif 4',serif; font-size:13px; color:#1a1a1a; text-align:right;">@Model.CustomerName</span>
                 </div>
-            }
-        </div>
-
-        <div class="receipt-divider">- - - - - - - - - - - - - - - - - -</div>
-
-        <!-- Items -->
-        <div class="receipt-items-header">
-            <span>Ürün</span>
-            <span>Adet</span>
-            <span>Tutar</span>
-        </div>
-        @foreach (var item in Model.Items)
-        {
-            <div class="receipt-item">
-                <div class="receipt-item-main">
-                    <span class="receipt-item-name">@item.MenuItemName</span>
-                    <span class="receipt-item-qty">x@item.Quantity</span>
-                    <span class="receipt-item-price">₺@item.SubTotal.ToString("N2")</span>
+                <div style="display:flex; justify-content:space-between; gap:16px; padding-bottom:6px; border-bottom:1px solid #f0ede6;">
+                    <span style="font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.15em; text-transform:uppercase; color:#c8c8c8;">Email</span>
+                    <span style="font-family:'Source Serif 4',serif; font-size:13px; color:#1a1a1a; text-align:right;">@Model.CustomerEmail</span>
                 </div>
-                @if (item.SelectedOptionLabels.Any())
+                <div style="display:flex; justify-content:space-between; gap:16px; padding-bottom:6px; border-bottom:1px solid #f0ede6;">
+                    <span style="font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.15em; text-transform:uppercase; color:#c8c8c8;">Caterer</span>
+                    <span style="font-family:'Source Serif 4',serif; font-size:13px; color:#1a1a1a; text-align:right;">@Model.CatererName</span>
+                </div>
+                <div style="display:flex; justify-content:space-between; gap:16px; padding-bottom:6px; border-bottom:1px solid #f0ede6;">
+                    <span style="font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.15em; text-transform:uppercase; color:#c8c8c8;">Delivery To</span>
+                    <span style="font-family:'Source Serif 4',serif; font-size:13px; color:#1a1a1a; text-align:right; max-width:260px;">@Model.DeliveryAddress</span>
+                </div>
+                @if (!string.IsNullOrEmpty(Model.MaskedCardNumber))
                 {
-                    <div class="receipt-item-opts">
-                        @string.Join(" · ", item.SelectedOptionLabels)
+                    <div style="display:flex; justify-content:space-between; gap:16px;">
+                        <span style="font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.15em; text-transform:uppercase; color:#c8c8c8;">Card</span>
+                        <span style="font-family:'Libre Baskerville',serif; font-size:13px; color:#1a1a1a; text-align:right; font-weight:700;">@Model.MaskedCardNumber</span>
                     </div>
                 }
-                <div class="receipt-item-unit">Birim: ₺@item.UnitPrice.ToString("N2")</div>
-            </div>
-        }
-
-        <div class="receipt-divider">- - - - - - - - - - - - - - - - - -</div>
-
-        <!-- Totals -->
-        <div class="receipt-totals">
-            <div class="receipt-row">
-                <span class="r-label">Ara Toplam</span>
-                <span class="r-val">₺@Model.TotalAmount.ToString("N2")</span>
-            </div>
-            <div class="receipt-row">
-                <span class="r-label">Teslimat</span>
-                <span class="r-val" style="color:#3fb950;">Ücretsiz</span>
-            </div>
-            <div class="receipt-row receipt-grand-total">
-                <span class="r-label">TOPLAM</span>
-                <span class="r-val">₺@Model.TotalAmount.ToString("N2")</span>
             </div>
         </div>
 
-        <div class="receipt-divider">- - - - - - - - - - - - - - - - - -</div>
+        <!-- Items table -->
+        <div style="overflow-x:auto;">
+            <table style="width:100%; border-collapse:collapse;">
+                <thead>
+                    <tr style="background:#f0ede6;">
+                        <th style="padding:10px 24px; text-align:left; font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.15em; text-transform:uppercase; color:#3a3a3a; border-bottom:2px solid #0a0a0a;">Item</th>
+                        <th style="padding:10px 24px; text-align:center; font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.15em; text-transform:uppercase; color:#3a3a3a; border-bottom:2px solid #0a0a0a;">Qty</th>
+                        <th style="padding:10px 24px; text-align:right; font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.15em; text-transform:uppercase; color:#3a3a3a; border-bottom:2px solid #0a0a0a;">Amount</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.Items)
+                    {
+                        <tr style="border-bottom:1px solid #c8c8c8;">
+                            <td style="padding:14px 24px;">
+                                <p style="font-family:'Playfair Display',serif; font-size:14px; font-weight:600; color:#1a1a1a;">@item.MenuItemName</p>
+                                @if (item.SelectedOptionLabels.Any())
+                                {
+                                    <p style="font-family:'Source Serif 4',serif; font-size:11px; font-style:italic; color:#3a3a3a; margin-top:2px;">@string.Join(" · ", item.SelectedOptionLabels)</p>
+                                }
+                                <p style="font-family:'Source Serif 4',serif; font-size:11px; color:#c8c8c8; margin-top:2px;">₺@item.UnitPrice.ToString("N2") / item</p>
+                            </td>
+                            <td style="padding:14px 24px; text-align:center; font-family:'Libre Baskerville',serif; font-size:13px; font-weight:700; color:#1a1a1a;">×@item.Quantity</td>
+                            <td style="padding:14px 24px; text-align:right; font-family:'Playfair Display',serif; font-size:14px; font-weight:700; color:#1a1a1a;">₺@item.SubTotal.ToString("N2")</td>
+                        </tr>
+                    }
+                </tbody>
+                <tfoot>
+                    <tr style="background:#f0ede6; border-top:3px double #0a0a0a;">
+                        <td colspan="2" style="padding:14px 24px; font-family:'Libre Baskerville',serif; font-size:11px; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:#1a1a1a;">Total</td>
+                        <td style="padding:14px 24px; text-align:right; font-family:'Playfair Display',serif; font-size:1.3rem; font-weight:700; color:#1a1a1a;">₺@Model.TotalAmount.ToString("N2")</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
 
-        <!-- Footer -->
-        <div class="receipt-footer">
-            <p>Siparişiniz için teşekkürler! 🍽</p>
-            <p>Bu fiş simülasyon amaçlıdır. Gerçek ödeme alınmamıştır.</p>
-            <p style="margin-top: .5rem; font-size: .7rem; opacity: .6;">yummy-yey &copy; @DateTime.Now.Year</p>
+        <!-- Footer note -->
+        <div style="padding:16px 24px; text-align:center; border-top:1px solid #c8c8c8;">
+            <p style="font-family:'Source Serif 4',serif; font-size:11px; font-style:italic; color:#c8c8c8;">Thank you for your order. This is a simulation — no real payment was charged.</p>
+            <p style="font-family:'Libre Baskerville',serif; font-size:9px; letter-spacing:0.12em; text-transform:uppercase; color:#c8c8c8; margin-top:4px;">© @DateTime.Now.Year Yummy-Yey. Elevating Culinary Experiences.</p>
+        </div>
+    </div>
+
+    <!-- Feature strip (no-print) -->
+    <div style="margin-top:24px; display:grid; grid-template-columns:repeat(3,1fr); gap:0; border:1px solid #c8c8c8; box-shadow:0 1px 3px rgba(10,10,10,0.06);" class="no-print">
+        <div style="display:flex; flex-direction:column; align-items:center; text-align:center; padding:20px 16px; border-right:1px solid #c8c8c8;">
+            <span class="material-symbols-outlined" style="font-size:24px; color:#1a1a1a; margin-bottom:8px;">restaurant</span>
+            <p style="font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:#3a3a3a;">Curated Menu</p>
+        </div>
+        <div style="display:flex; flex-direction:column; align-items:center; text-align:center; padding:20px 16px; border-right:1px solid #c8c8c8;">
+            <span class="material-symbols-outlined" style="font-size:24px; color:#1a1a1a; margin-bottom:8px;">delivery_dining</span>
+            <p style="font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:#3a3a3a;">Real-time Tracking</p>
+        </div>
+        <div style="display:flex; flex-direction:column; align-items:center; text-align:center; padding:20px 16px;">
+            <span class="material-symbols-outlined" style="font-size:24px; color:#1a1a1a; margin-bottom:8px;">support_agent</span>
+            <p style="font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:#3a3a3a;">24/7 Concierge</p>
         </div>
     </div>
 </div>
-
-@section Styles {
-<style>
-.receipt-wrapper { display: flex; justify-content: center; padding: 1rem 0 3rem; }
-.receipt {
-    background: #fff;
-    color: #111;
-    width: 100%;
-    max-width: 420px;
-    border-radius: 8px;
-    box-shadow: 0 8px 40px rgba(0,0,0,.4);
-    font-family: 'Courier New', monospace;
-    overflow: hidden;
-}
-.receipt-header {
-    background: #111;
-    color: #fff;
-    text-align: center;
-    padding: 1.5rem 1rem 1rem;
-}
-.receipt-brand { font-size: 1.5rem; font-weight: 800; letter-spacing: 2px; margin-bottom: .25rem; }
-.receipt-title { font-size: .75rem; letter-spacing: 4px; opacity: .7; margin-bottom: .5rem; }
-.receipt-code { font-size: 1rem; font-weight: 700; color: #f97316; }
-.receipt-status { text-align: center; padding: .75rem; background: #f0fdf4; border-bottom: 1px dashed #d1d5db; }
-.status-badge { font-size: .875rem; color: #16a34a; font-weight: 600; }
-.receipt-section { padding: .75rem 1.25rem; }
-.receipt-row { display: flex; justify-content: space-between; padding: .25rem 0; font-size: .8rem; }
-.r-label { color: #6b7280; }
-.r-val { font-weight: 500; max-width: 220px; text-align: right; }
-.receipt-divider { text-align: center; color: #d1d5db; font-size: .75rem; padding: .25rem 0; letter-spacing: 2px; }
-
-.receipt-items-header {
-    display: grid; grid-template-columns: 1fr auto auto;
-    gap: .5rem;
-    padding: .35rem 1.25rem;
-    font-size: .75rem; font-weight: 700;
-    background: #f9fafb;
-    border-top: 1px dashed #e5e7eb;
-    border-bottom: 1px dashed #e5e7eb;
-}
-.receipt-item { padding: .5rem 1.25rem; border-bottom: 1px dotted #f3f4f6; }
-.receipt-item-main { display: grid; grid-template-columns: 1fr auto auto; gap: .5rem; align-items: start; }
-.receipt-item-name { font-size: .875rem; font-weight: 600; }
-.receipt-item-qty { font-size: .8rem; color: #6b7280; text-align: right; }
-.receipt-item-price { font-size: .875rem; font-weight: 700; text-align: right; }
-.receipt-item-opts { font-size: .75rem; color: #9ca3af; margin-top: .15rem; }
-.receipt-item-unit { font-size: .72rem; color: #c4c4c4; margin-top: .1rem; }
-
-.receipt-totals { padding: .5rem 1.25rem; }
-.receipt-grand-total { font-weight: 800; font-size: .95rem; padding-top: .4rem; border-top: 2px solid #111; }
-.receipt-grand-total .r-val { color: #f97316; }
-
-.receipt-footer { text-align: center; padding: 1rem; font-size: .78rem; color: #9ca3af; line-height: 1.6; border-top: 1px dashed #e5e7eb; }
-
-@@media print {
-    .no-print { display: none !important; }
-    .app-shell > nav, .app-shell > div > aside, footer { display: none !important; }
-    .main-content { padding-top: 0 !important; }
-    .page-content { margin-left: 0 !important; }
-    .receipt-wrapper { padding: 0; }
-    .receipt { box-shadow: none; border: 1px solid #e5e7eb; }
-}
-</style>
-}

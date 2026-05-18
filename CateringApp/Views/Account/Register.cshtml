@@ -1,128 +1,169 @@
 @model CateringApp.Models.ViewModels.RegisterViewModel
 @{
-    ViewData["Title"] = "Kayıt Ol";
+    ViewData["Title"] = "Create Account";
     Layout = null;
 }
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="en" style="color-scheme: light;">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Kayıt Ol — yummy-yey</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <title>Create Account | Yummy-Yey</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Source+Serif+4:ital,wght@0,300;0,400;0,600;1,400&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script>
+        tailwind.config = {
+            theme: { extend: {
+                colors: {
+                    "primary": "#1a1a1a", "on-primary": "#ffffff",
+                    "primary-container": "#e0ddd6", "on-primary-container": "#3a3a3a",
+                    "error": "#1a1a1a",
+                    "surface-container-lowest": "#ffffff",
+                    "on-surface": "#1a1a1a", "on-surface-variant": "#3a3a3a",
+                    "outline-variant": "#c8c8c8",
+                },
+            }},
+        }
+    </script>
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/bitelink.css" asp-append-version="true" />
     <style>
-        body { display: flex; align-items: center; justify-content: center; min-height: 100vh; background: var(--bg-base); padding: 2rem 0; }
-        .auth-card {
-            width: 100%;
-            max-width: 440px;
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            border-radius: 16px;
-            padding: 2.5rem;
-            box-shadow: 0 8px 40px rgba(0,0,0,.18);
+        .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+        .paper-input {
+            width:100%; background:#f8f6f1; border:none; border-bottom:1px solid #0a0a0a;
+            padding:10px 4px; outline:none; font-family:'Source Serif 4',Georgia,serif;
+            font-size:14px; color:#1a1a1a; transition:border-color .18s; box-sizing:border-box;
         }
-        .auth-logo { text-align: center; margin-bottom: 2rem; font-size: 1.6rem; font-weight: 700; }
-        .auth-logo span { color: var(--accent); }
-        .auth-title { font-size: 1.25rem; font-weight: 600; margin-bottom: .25rem; }
-        .auth-sub { color: var(--text-secondary); font-size: .875rem; margin-bottom: 1.75rem; }
-        .form-group { margin-bottom: 1.1rem; }
-        .form-label { display: block; font-size: .825rem; font-weight: 500; color: var(--text-secondary); margin-bottom: .4rem; }
-        .form-control {
-            width: 100%; padding: .65rem .9rem; background: var(--bg-base);
-            border: 1px solid var(--border); border-radius: 8px; color: var(--text-primary);
-            font-size: .9rem; transition: border-color .2s; box-sizing: border-box;
-        }
-        .form-control:focus { outline: none; border-color: var(--accent); }
-        .role-selector { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; margin-bottom: 1.25rem; }
-        .role-option { display: none; }
-        .role-label {
-            display: flex; flex-direction: column; align-items: center; gap: .4rem;
-            padding: .9rem; border: 2px solid var(--border); border-radius: 10px;
-            cursor: pointer; text-align: center; transition: all .2s; font-size: .875rem;
-        }
-        .role-label:hover { border-color: var(--accent); }
-        .role-option:checked + .role-label {
-            border-color: var(--accent);
-            background: rgba(249,115,22,.1);
-            color: var(--accent);
-        }
-        .role-icon { font-size: 1.5rem; }
-        .btn-block { width: 100%; padding: .75rem; font-size: .95rem; border-radius: 8px; }
-        .auth-footer { text-align: center; margin-top: 1.5rem; font-size: .875rem; color: var(--text-secondary); }
-        .auth-footer a { color: var(--accent); text-decoration: none; font-weight: 500; }
-        .validation-summary-errors { background: rgba(239,68,68,.12); border: 1px solid rgba(239,68,68,.3); border-radius: 8px; padding: .75rem 1rem; margin-bottom: 1rem; font-size: .875rem; color: #f87171; }
-        .field-validation-error { color: #f87171; font-size: .8rem; }
-        .section-label { font-size: .8rem; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--text-secondary); margin-bottom: .5rem; }
+        .paper-input:focus { border-bottom:2px solid #1a1a1a; }
+        .paper-input::placeholder { color:#c8c8c8; }
+        .role-label { cursor:pointer; padding:8px 16px; border:1px solid #c8c8c8; font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:#3a3a3a; transition:all .15s; display:block; text-align:center; }
+        .role-label:has(input:checked) { background:#0a0a0a; color:#f8f6f1; border-color:#1a1a1a; }
+        .role-label input { display:none; }
     </style>
 </head>
-<body>
-<div class="auth-card">
-    <div class="auth-logo">🍽 yummy-<span>yey</span></div>
-    <div class="auth-title">Hesap Oluştur</div>
-    <div class="auth-sub">Birkaç adımda kayıt ol.</div>
+<body style="background-color:#f8f6f1; color:#1a1a1a; font-family:'Source Serif 4',Georgia,serif; min-height:100dvh; display:flex; flex-direction:column;">
 
-    <div asp-validation-summary="ModelOnly" class="validation-summary-errors"></div>
+<main style="flex-grow:1; display:flex; align-items:center; justify-content:center; padding:40px 24px; background:#f8f6f1; position:relative; overflow:hidden;">
+    <!-- Background dot grid -->
+    <div style="position:fixed; inset:0; z-index:0; pointer-events:none; background-image:radial-gradient(#c8c8c8 0.5px, transparent 0.5px); background-size:28px 28px; opacity:0.2;"></div>
 
-    <form asp-action="Register" method="post">
-        @Html.AntiForgeryToken()
+    <!-- Registration card -->
+    <div style="position:relative; z-index:10; width:100%; max-width:680px; background:#ffffff; border:1px solid rgba(106,106,106,0.35); border-top:3px solid #0a0a0a; box-shadow:0 2px 8px rgba(10,10,10,0.1);">
+        <div style="display:grid; grid-template-columns:1fr 2fr;">
 
-        <div class="form-group">
-            <label asp-for="FullName" class="form-label"></label>
-            <input asp-for="FullName" class="form-control" placeholder="Adın Soyadın" autocomplete="name" />
-            <span asp-validation-for="FullName" class="field-validation-error"></span>
-        </div>
-
-        <div class="form-group">
-            <label asp-for="Email" class="form-label"></label>
-            <input asp-for="Email" class="form-control" placeholder="ornek@email.com" autocomplete="email" />
-            <span asp-validation-for="Email" class="field-validation-error"></span>
-        </div>
-
-        <div class="form-group">
-            <label asp-for="Password" class="form-label"></label>
-            <input asp-for="Password" class="form-control" placeholder="En az 8 karakter" autocomplete="new-password" />
-            <span asp-validation-for="Password" class="field-validation-error"></span>
-        </div>
-
-        <div class="form-group">
-            <label asp-for="ConfirmPassword" class="form-label"></label>
-            <input asp-for="ConfirmPassword" class="form-control" placeholder="Şifreni tekrar gir" autocomplete="new-password" />
-            <span asp-validation-for="ConfirmPassword" class="field-validation-error"></span>
-        </div>
-
-        <div class="form-group">
-            <div class="section-label">Hesap Türü</div>
-            <div class="role-selector">
+            <!-- Left editorial column -->
+            <div class="register-logo" style="background:#0a0a0a; padding:36px 24px; display:flex; flex-direction:column; justify-content:space-between; border-right:2px solid rgba(255,255,255,0.1);">
                 <div>
-                    <input type="radio" asp-for="Role" id="roleUser" value="User" class="role-option" checked />
-                    <label for="roleUser" class="role-label">
-                        <span class="role-icon">🧑‍🍽️</span>
-                        <strong>Kullanıcı</strong>
-                        <small>Sipariş ver</small>
-                    </label>
+                    <div style="display:flex; align-items:center; gap:8px; margin-bottom:8px;">
+                        <img src="~/images/yummyyey-logo.png" alt="Yummy-Yey" class="masthead-logo-img" style="height:32px;" />
+                        <span class="masthead-logo-text" style="font-family:'Cinzel Decorative',Georgia,serif; font-size:16px; font-weight:700; color:#f8f6f1; letter-spacing:0.04em;">Yummy-Yey</span>
+                    </div>
+                    <div style="width:32px; border-top:2px solid #1a1a1a; margin-bottom:16px;"></div>
+                    <p style="font-family:'Source Serif 4',serif; font-size:13px; line-height:1.7; color:rgba(255,255,255,0.55); font-style:italic;">Elevating corporate and private catering through digital excellence.</p>
                 </div>
-                <div>
-                    <input type="radio" asp-for="Role" id="roleCaterer" value="Caterer" class="role-option" />
-                    <label for="roleCaterer" class="role-label">
-                        <span class="role-icon">🏪</span>
-                        <strong>Caterer</strong>
-                        <small>Menü oluştur</small>
-                    </label>
+                <div style="margin-top:auto; padding-top:24px;">
+                    <div style="font-family:'Libre Baskerville',serif; font-size:9px; font-weight:700; letter-spacing:0.2em; text-transform:uppercase; color:#1a1a1a; margin-bottom:8px;">Join Today</div>
+                    <span class="material-symbols-outlined" style="font-size:40px; color:rgba(26,26,26,0.4);">restaurant</span>
                 </div>
             </div>
-            <span asp-validation-for="Role" class="field-validation-error"></span>
+
+            <!-- Form column -->
+            <div style="padding:36px 32px;">
+                <!-- Header -->
+                <div style="margin-bottom:24px; padding-bottom:16px; border-bottom:3px double #0a0a0a;">
+                    <div style="font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.18em; text-transform:uppercase; color:#1a1a1a; margin-bottom:4px;">New Subscription</div>
+                    <h1 style="font-family:'Playfair Display',Georgia,serif; font-size:1.3rem; font-weight:700; color:#1a1a1a; line-height:1.2; margin:0;">Create your account</h1>
+                </div>
+
+                @if (ViewData.ModelState.ErrorCount > 0)
+                {
+                    <div style="padding:10px 14px; margin-bottom:18px; border-left:3px solid #1a1a1a; background:rgba(26,26,26,0.05);">
+                        <div asp-validation-summary="ModelOnly" style="font-family:'Source Serif 4',serif; font-size:13px; color:#1a1a1a;"></div>
+                    </div>
+                }
+
+                <form asp-action="Register" method="post" style="display:flex; flex-direction:column; gap:16px;">
+                    @Html.AntiForgeryToken()
+
+                    <!-- Role selector -->
+                    <div>
+                        <div style="font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:#3a3a3a; margin-bottom:8px;">I am a</div>
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:0;">
+                            <label class="role-label">
+                                <input checked type="radio" asp-for="Role" id="roleUser" value="User" />
+                                Client
+                            </label>
+                            <label class="role-label" style="border-left:none;">
+                                <input type="radio" asp-for="Role" id="roleCaterer" value="Caterer" class="caterer-toggle" />
+                                Caterer
+                            </label>
+                        </div>
+                        <span asp-validation-for="Role" style="font-family:'Source Serif 4',serif; font-size:11px; color:#1a1a1a; display:block; margin-top:4px;"></span>
+                    </div>
+
+                    <!-- Full Name -->
+                    <div>
+                        <label asp-for="FullName" style="display:block; font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:#3a3a3a; margin-bottom:6px;"></label>
+                        <input asp-for="FullName" class="paper-input" placeholder="Full Name" autocomplete="name" />
+                        <span asp-validation-for="FullName" style="font-family:'Source Serif 4',serif; font-size:11px; color:#1a1a1a; display:block; margin-top:4px;"></span>
+                    </div>
+
+                    <!-- Email -->
+                    <div>
+                        <label asp-for="Email" style="display:block; font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:#3a3a3a; margin-bottom:6px;"></label>
+                        <input asp-for="Email" class="paper-input" placeholder="you@example.com" autocomplete="email" />
+                        <span asp-validation-for="Email" style="font-family:'Source Serif 4',serif; font-size:11px; color:#1a1a1a; display:block; margin-top:4px;"></span>
+                    </div>
+
+                    <!-- Password -->
+                    <div>
+                        <label asp-for="Password" style="display:block; font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:#3a3a3a; margin-bottom:6px;"></label>
+                        <input asp-for="Password" class="paper-input" placeholder="Min. 8 characters" autocomplete="new-password" />
+                        <span asp-validation-for="Password" style="font-family:'Source Serif 4',serif; font-size:11px; color:#1a1a1a; display:block; margin-top:4px;"></span>
+                    </div>
+
+                    <!-- Confirm Password -->
+                    <div>
+                        <label asp-for="ConfirmPassword" style="display:block; font-family:'Libre Baskerville',serif; font-size:10px; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:#3a3a3a; margin-bottom:6px;"></label>
+                        <input asp-for="ConfirmPassword" class="paper-input" placeholder="Repeat password" autocomplete="new-password" />
+                        <span asp-validation-for="ConfirmPassword" style="font-family:'Source Serif 4',serif; font-size:11px; color:#1a1a1a; display:block; margin-top:4px;"></span>
+                    </div>
+
+                    <!-- Submit -->
+                    <div style="padding-top:8px;">
+                        <button type="submit"
+                                style="width:100%; padding:14px; background:#0a0a0a; color:#f8f6f1; border:none; cursor:pointer; font-family:'Libre Baskerville',serif; font-size:12px; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; transition:background .18s;"
+                                onmouseover="this.style.background='#1a1a1a'" onmouseout="this.style.background='#0a0a0a'">
+                            Create Account
+                        </button>
+                    </div>
+
+                    <p style="text-align:center; font-family:'Source Serif 4',serif; font-size:12px; font-style:italic; color:#3a3a3a; margin-top:4px;">
+                        Already have an account?
+                        <a asp-controller="Account" asp-action="Login" style="font-family:'Libre Baskerville',serif; font-size:11px; font-weight:700; color:#1a1a1a; text-decoration:none;">Log in</a>
+                    </p>
+                </form>
+            </div>
         </div>
-
-        <button type="submit" class="btn btn-primary btn-block">Kayıt Ol</button>
-    </form>
-
-    <div class="auth-footer">
-        Zaten hesabın var mı? <a asp-controller="Account" asp-action="Login">Giriş Yap</a>
     </div>
-</div>
+</main>
 
+<!-- Footer -->
+<footer style="background:#0a0a0a; border-top:3px double rgba(255,255,255,0.15); padding:16px 24px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px;">
+    <div style="display:flex; align-items:center; gap:8px;">
+        <img src="~/images/yummyyey-logo.png" alt="Yummy-Yey" class="masthead-logo-img" style="height:24px;" />
+        <span class="masthead-logo-text" style="font-family:'Cinzel Decorative',Georgia,serif; font-size:15px; font-weight:700; color:#f8f6f1; letter-spacing:0.04em;">Yummy-Yey</span>
+    </div>
+    <div style="display:flex; flex-wrap:wrap; gap:20px;">
+        <a href="#" style="font-family:'Source Serif 4',serif; font-size:11px; font-style:italic; color:rgba(255,255,255,0.5); text-decoration:none;">Privacy Policy</a>
+        <a href="#" style="font-family:'Source Serif 4',serif; font-size:11px; font-style:italic; color:rgba(255,255,255,0.5); text-decoration:none;">Terms of Service</a>
+        <a href="#" style="font-family:'Source Serif 4',serif; font-size:11px; font-style:italic; color:rgba(255,255,255,0.5); text-decoration:none;">Help Center</a>
+    </div>
+    <p style="font-family:'Libre Baskerville',serif; font-size:9px; letter-spacing:0.1em; text-transform:uppercase; color:rgba(255,255,255,0.3);">© @DateTime.Now.Year Yummy-Yey.</p>
+</footer>
+
+<script src="~/lib/jquery/dist/jquery.min.js"></script>
 @section Scripts {
     @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
 }
