@@ -1,5 +1,6 @@
 using CateringApp.Data;
 using CateringApp.Hubs;
+using CateringApp.Middleware;
 using CateringApp.Models.Entities;
 using CateringApp.Models.Settings;
 using CateringApp.Services;
@@ -87,6 +88,7 @@ app.UseRouting();
 app.UseSession();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseMiddleware<ExceptionLoggingMiddleware>();
 
 app.MapControllerRoute(
     name: "default",

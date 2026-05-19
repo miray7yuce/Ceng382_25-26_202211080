@@ -1,6 +1,7 @@
 using CateringApp.Data;
 using CateringApp.Models.Entities;
 using CateringApp.Models.ViewModels;
+using CateringApp.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -13,11 +14,13 @@ namespace CateringApp.Controllers
     {
         private readonly AppDbContext _db;
         private readonly UserManager<ApplicationUser> _userManager;
+        private readonly LogService _logService;
 
-        public RatingController(AppDbContext db, UserManager<ApplicationUser> userManager)
+        public RatingController(AppDbContext db, UserManager<ApplicationUser> userManager, LogService logService)
         {
             _db = db;
             _userManager = userManager;
+            _logService = logService;
         }
 
         // POST /Rating/Submit
@@ -62,6 +65,10 @@ namespace CateringApp.Controllers
             // Prevent duplicate caterer rating for the same order (application-level guard)
             if (order.Ratings.Any(r => r.CatererId == model.CatererId && r.MenuItemId == null))
             {
+                await _logService.LogAsync(
+                    "RatingDuplicate",
+                    $"OrderId:{model.OrderId} | CatererId:{model.CatererId}",
+                    user.Id, "Warning");
                 TempData["RatingError"] = "You have already submitted a review for this order.";
                 return RedirectToAction("MyOrders", "Order");
             }
@@ -78,6 +85,11 @@ namespace CateringApp.Controllers
 
             _db.Ratings.Add(rating);
             await _db.SaveChangesAsync();
+
+            await _logService.LogAsync(
+                "RatingSubmitted",
+                $"OrderId:{model.OrderId} | CatererId:{model.CatererId} | Score:{model.Score}",
+                user.Id);
 
             TempData["RatingSuccess"] = "Thank you for your review!";
             return RedirectToAction("MyOrders", "Order");

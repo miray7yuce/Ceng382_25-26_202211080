@@ -82,6 +82,20 @@ namespace CateringApp.Controllers
                 return View(model);
             }
 
+            // Validate the password against Identity's full policy before sending the 2FA code.
+            // CreateAsync runs these same validators internally — we run them early so errors
+            // surface on the Register page instead of the VerifyCode page.
+            var tempUser = new ApplicationUser { UserName = model.Email, Email = model.Email };
+            foreach (var validator in _userManager.PasswordValidators)
+            {
+                var pwResult = await validator.ValidateAsync(_userManager, tempUser, model.Password);
+                if (!pwResult.Succeeded)
+                    foreach (var err in pwResult.Errors)
+                        ModelState.AddModelError("Password", err.Description);
+            }
+            if (!ModelState.IsValid)
+                return View(model);
+
             var code  = RandomNumberGenerator.GetInt32(100000, 1000000).ToString();
             var state = new TwoFactorState
             {
@@ -133,6 +147,14 @@ namespace CateringApp.Controllers
                 await _logService.LogAsync("LoginFailed", $"Email:{model.Email} | IP:{ip}", null, "Warning");
                 ModelState.AddModelError(string.Empty, "E-posta veya şifre hatalı.");
                 return View(model);
+            }
+
+            // Admins bypass 2FA — sign in directly and redirect to dashboard.
+            if (await _userManager.IsInRoleAsync(user, "Admin"))
+            {
+                await _signInManager.SignInAsync(user, isPersistent: model.RememberMe);
+                await _logService.LogAsync("LoginSuccess", $"Email:{user.Email} | Role:Admin (2FA bypassed)", user.Id);
+                return RedirectBasedOnRole("Admin");
             }
 
             // Generate cryptographically random 6-digit code
