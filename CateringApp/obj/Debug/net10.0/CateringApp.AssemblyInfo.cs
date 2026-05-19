@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("CateringApp")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+1b0eeeffe46128308827cb8bdc0857bdd92d5c36")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+e9157bbfe49abb0a161dae9c3fa74ee92cf4e30e")]
 [assembly: System.Reflection.AssemblyProductAttribute("CateringApp")]
 [assembly: System.Reflection.AssemblyTitleAttribute("CateringApp")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

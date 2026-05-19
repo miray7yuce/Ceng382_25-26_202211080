@@ -33,8 +33,8 @@ namespace CateringApp.Middleware
                     await logService.LogAsync(
                         "UnhandledException",
                         $"Method:{context.Request.Method} | Path:{context.Request.Path} | {ex.GetType().Name}: {ex.Message}",
-                        userId,
-                        "Error");
+                        "Error",
+                        userId);
                 }
                 catch
                 {

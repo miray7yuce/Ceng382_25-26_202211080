@@ -137,11 +137,14 @@ namespace CateringApp.Controllers
             }
             await _db.SaveChangesAsync();
 
-            // Log the order
-            await _logService.LogAsync(
-                "OrderCreated",
-                $"OrderId: {order.Id} | UserId: {user.Id} | Total: ₺{order.TotalAmount:N2} | Card: {maskedCard}",
-                user.Id);
+            // Log the order and payment
+            var payIp = HttpContext.Connection.RemoteIpAddress?.ToString();
+            await _logService.LogAsync("OrderCreated",
+                $"Order #{order.Id} created by {user.Id}, total: ₺{order.TotalAmount:N2}",
+                "Info", user.Id, payIp);
+            await _logService.LogAsync("PaymentProcessed",
+                $"Payment for Order #{order.Id} completed",
+                "Info", user.Id, payIp);
 
             // Reload order with full data for email notifications
             var fullOrder = await _db.Orders

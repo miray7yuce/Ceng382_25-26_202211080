@@ -65,10 +65,10 @@ namespace CateringApp.Controllers
             // Prevent duplicate caterer rating for the same order (application-level guard)
             if (order.Ratings.Any(r => r.CatererId == model.CatererId && r.MenuItemId == null))
             {
-                await _logService.LogAsync(
-                    "RatingDuplicate",
+                var dupIp = HttpContext.Connection.RemoteIpAddress?.ToString();
+                await _logService.LogAsync("RatingDuplicate",
                     $"OrderId:{model.OrderId} | CatererId:{model.CatererId}",
-                    user.Id, "Warning");
+                    "Warning", user.Id, dupIp);
                 TempData["RatingError"] = "You have already submitted a review for this order.";
                 return RedirectToAction("MyOrders", "Order");
             }
@@ -86,10 +86,10 @@ namespace CateringApp.Controllers
             _db.Ratings.Add(rating);
             await _db.SaveChangesAsync();
 
-            await _logService.LogAsync(
-                "RatingSubmitted",
-                $"OrderId:{model.OrderId} | CatererId:{model.CatererId} | Score:{model.Score}",
-                user.Id);
+            var ratingIp = HttpContext.Connection.RemoteIpAddress?.ToString();
+            await _logService.LogAsync("RatingSubmitted",
+                $"User {user.Id} rated Order #{model.OrderId} with {model.Score} stars",
+                "Info", user.Id, ratingIp);
 
             TempData["RatingSuccess"] = "Thank you for your review!";
             return RedirectToAction("MyOrders", "Order");

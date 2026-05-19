@@ -1,7 +1,5 @@
 using System.Net;
 using System.Net.Mail;
-using CateringApp.Data;
-using CateringApp.Models.Entities;
 
 namespace CateringApp.Services
 {
@@ -10,14 +8,14 @@ namespace CateringApp.Services
     public class EmailService
     {
         private readonly ILogger<EmailService> _logger;
-        private readonly AppDbContext _db;
         private readonly IConfiguration _config;
+        private readonly LogService _logService;
 
-        public EmailService(ILogger<EmailService> logger, AppDbContext db, IConfiguration config)
+        public EmailService(ILogger<EmailService> logger, IConfiguration config, LogService logService)
         {
             _logger = logger;
-            _db = db;
             _config = config;
+            _logService = logService;
         }
 
         private async Task SendEmailAsync(string toEmail, string subject, string body, bool isHtml = false)
@@ -57,20 +55,13 @@ namespace CateringApp.Services
             {
                 await SendEmailAsync(toEmail, subject, body);
                 _logger.LogInformation("[EMAIL] 2FA kodu gönderildi → {Email}", toEmail);
+                try { await _logService.LogAsync("EmailSent", $"Email sent to {toEmail} — {subject}"); } catch { }
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "[EMAIL] 2FA kodu gönderilemedi → {Email}", toEmail);
+                try { await _logService.LogAsync("EmailFailed", $"Email failed to {toEmail}: {ex.Message}", "Error"); } catch { }
             }
-
-            _db.Logs.Add(new Log
-            {
-                Action    = "2FA_CodeSent",
-                Details   = $"To: {toEmail} | Subject: {subject}",
-                Level     = "Info",
-                CreatedAt = DateTime.UtcNow
-            });
-            await _db.SaveChangesAsync();
         }
 
         public async Task SendOrderConfirmationAsync(
@@ -88,20 +79,13 @@ namespace CateringApp.Services
             {
                 await SendEmailAsync(toEmail, subject, body);
                 _logger.LogInformation("[EMAIL] Sipariş onayı gönderildi → {Email}", toEmail);
+                try { await _logService.LogAsync("EmailSent", $"Email sent to {toEmail} — {subject}"); } catch { }
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "[EMAIL] Sipariş onayı gönderilemedi → {Email}", toEmail);
+                try { await _logService.LogAsync("EmailFailed", $"Email failed to {toEmail}: {ex.Message}", "Error"); } catch { }
             }
-
-            _db.Logs.Add(new Log
-            {
-                Action    = "EmailSent",
-                Details   = $"To: {toEmail} | Subject: {subject} | OrderId: {orderId}",
-                Level     = "Info",
-                CreatedAt = DateTime.UtcNow
-            });
-            await _db.SaveChangesAsync();
         }
 
         public async Task SendOrderNotificationsAsync(
@@ -187,10 +171,12 @@ namespace CateringApp.Services
             {
                 await SendEmailAsync(customerEmail, customerSubject, Wrap(customerInner), isHtml: true);
                 _logger.LogInformation("[EMAIL] Order notification sent to customer → {Email}", customerEmail);
+                try { await _logService.LogAsync("EmailSent", $"Email sent to {customerEmail} — {customerSubject}"); } catch { }
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "[EMAIL] Customer order notification failed → {Email}", customerEmail);
+                try { await _logService.LogAsync("EmailFailed", $"Email failed to {customerEmail}: {ex.Message}", "Error"); } catch { }
             }
 
             // ── CATERER EMAIL ───────────────────────────────────────────
@@ -226,21 +212,14 @@ namespace CateringApp.Services
                 {
                     await SendEmailAsync(catererEmail, catererSubject, Wrap(catererInner), isHtml: true);
                     _logger.LogInformation("[EMAIL] Order notification sent to caterer → {Email}", catererEmail);
+                    try { await _logService.LogAsync("EmailSent", $"Email sent to {catererEmail} — {catererSubject}"); } catch { }
                 }
                 catch (Exception ex)
                 {
                     _logger.LogError(ex, "[EMAIL] Caterer order notification failed → {Email}", catererEmail);
+                    try { await _logService.LogAsync("EmailFailed", $"Email failed to {catererEmail}: {ex.Message}", "Error"); } catch { }
                 }
             }
-
-            _db.Logs.Add(new Log
-            {
-                Action    = "OrderNotificationsSent",
-                Details   = $"OrderId: {orderId} | Customer: {customerEmail} | Caterer: {catererEmail}",
-                Level     = "Info",
-                CreatedAt = DateTime.UtcNow
-            });
-            await _db.SaveChangesAsync();
         }
     }
 }

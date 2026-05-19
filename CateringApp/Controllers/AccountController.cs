@@ -1,3 +1,4 @@
+using CateringApp.Data;
 using CateringApp.Models.Entities;
 using CateringApp.Models.ViewModels;
 using CateringApp.Services;
@@ -15,6 +16,7 @@ namespace CateringApp.Controllers
         private readonly SignInManager<ApplicationUser> _signInManager;
         private readonly EmailService _emailService;
         private readonly LogService _logService;
+        private readonly AppDbContext _db;
 
         private const string SessionKey         = "2fa_pending";
         private const int    CodeExpiryMinutes  = 10;
@@ -25,12 +27,14 @@ namespace CateringApp.Controllers
             UserManager<ApplicationUser> userManager,
             SignInManager<ApplicationUser> signInManager,
             EmailService emailService,
-            LogService logService)
+            LogService logService,
+            AppDbContext db)
         {
             _userManager   = userManager;
             _signInManager = signInManager;
             _emailService  = emailService;
             _logService    = logService;
+            _db            = db;
         }
 
         // Holds 2FA state in the server-side session between Login/Register and VerifyCode.
@@ -139,12 +143,13 @@ namespace CateringApp.Controllers
             if (!ModelState.IsValid)
                 return View(model);
 
+            var ip = HttpContext.Connection.RemoteIpAddress?.ToString();
+
             // Validate credentials without creating a session yet
             var user = await _userManager.FindByEmailAsync(model.Email);
             if (user == null || !await _userManager.CheckPasswordAsync(user, model.Password))
             {
-                var ip = HttpContext.Connection.RemoteIpAddress?.ToString();
-                await _logService.LogAsync("LoginFailed", $"Email:{model.Email} | IP:{ip}", null, "Warning");
+                await _logService.LogAsync("LoginFailed", $"Failed login attempt for {model.Email}", "Warning", null, ip);
                 ModelState.AddModelError(string.Empty, "E-posta veya şifre hatalı.");
                 return View(model);
             }
@@ -153,7 +158,25 @@ namespace CateringApp.Controllers
             if (await _userManager.IsInRoleAsync(user, "Admin"))
             {
                 await _signInManager.SignInAsync(user, isPersistent: model.RememberMe);
-                await _logService.LogAsync("LoginSuccess", $"Email:{user.Email} | Role:Admin (2FA bypassed)", user.Id);
+                await _logService.LogAsync("LoginSuccess", $"User {user.Email} logged in", "Info", user.Id, ip);
+                try
+                {
+                    var log = new Log
+                    {
+                        Action    = "LoginSuccess",
+                        Details   = $"User {model.Email} logged in successfully",
+                        Level     = "Info",
+                        UserId    = user.Id,
+                        IpAddress = HttpContext.Connection.RemoteIpAddress?.ToString(),
+                        CreatedAt = DateTime.UtcNow
+                    };
+                    _db.Logs.Add(log);
+                    await _db.SaveChangesAsync();
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine("LOG WRITE FAILED: " + ex.Message);
+                }
                 return RedirectBasedOnRole("Admin");
             }
 
@@ -173,6 +196,25 @@ namespace CateringApp.Controllers
             HttpContext.Session.SetString(SessionKey, JsonSerializer.Serialize(state));
 
             await _emailService.Send2faCodeAsync(user.Email!, code);
+
+            try
+            {
+                var log = new Log
+                {
+                    Action    = "LoginSuccess",
+                    Details   = $"User {model.Email} logged in successfully",
+                    Level     = "Info",
+                    UserId    = user.Id,
+                    IpAddress = HttpContext.Connection.RemoteIpAddress?.ToString(),
+                    CreatedAt = DateTime.UtcNow
+                };
+                _db.Logs.Add(log);
+                await _db.SaveChangesAsync();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("LOG WRITE FAILED: " + ex.Message);
+            }
 
             return RedirectToAction(nameof(VerifyCode));
         }
@@ -265,7 +307,8 @@ namespace CateringApp.Controllers
                 }
                 await _userManager.AddToRoleAsync(newUser, state.Role);
                 await _signInManager.SignInAsync(newUser, isPersistent: false);
-                await _logService.LogAsync("UserRegistered", $"Email:{state.Email} | Role:{state.Role}", newUser.Id);
+                var regIp = HttpContext.Connection.RemoteIpAddress?.ToString();
+                await _logService.LogAsync("UserRegistered", $"New user registered: {state.Email}", "Info", newUser.Id, regIp);
                 return RedirectBasedOnRole(state.Role);
             }
 
@@ -274,7 +317,8 @@ namespace CateringApp.Controllers
                 return RedirectToAction(nameof(Login));
 
             await _signInManager.SignInAsync(user, state.RememberMe);
-            await _logService.LogAsync("LoginSuccess", $"Email:{user.Email}", user.Id);
+            var loginIp = HttpContext.Connection.RemoteIpAddress?.ToString();
+            await _logService.LogAsync("LoginSuccess", $"User {user.Email} logged in", "Info", user.Id, loginIp);
 
             if (!string.IsNullOrEmpty(state.ReturnUrl) && Url.IsLocalUrl(state.ReturnUrl))
                 return Redirect(state.ReturnUrl);
@@ -326,6 +370,9 @@ namespace CateringApp.Controllers
         [Authorize]
         public async Task<IActionResult> Logout()
         {
+            var user = await _userManager.GetUserAsync(User);
+            var logoutIp = HttpContext.Connection.RemoteIpAddress?.ToString();
+            await _logService.LogAsync("Logout", $"User {user?.Email} logged out", "Info", user?.Id, logoutIp);
             await _signInManager.SignOutAsync();
             return RedirectToAction("Index", "Home");
         }

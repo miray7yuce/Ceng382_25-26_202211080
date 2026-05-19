@@ -99,8 +99,10 @@ namespace CateringApp.Controllers
                 caterer.IsApproved = true;
                 await _context.SaveChangesAsync();
                 var admin = await _userManager.GetUserAsync(User);
-                await _logService.LogAsync("AdminApproveCaterer",
-                    $"CatererId:{id} | Name:{caterer.BusinessName}", admin?.Id);
+                var ip = HttpContext.Connection.RemoteIpAddress?.ToString();
+                await _logService.LogAsync("CatererApproved",
+                    $"Caterer {id} ({caterer.BusinessName}) approved by admin",
+                    "Info", admin?.Id, ip);
                 TempData["Success"] = $"'{caterer.BusinessName}' approved.";
             }
             return RedirectToAction("Caterers");
@@ -116,8 +118,10 @@ namespace CateringApp.Controllers
                 caterer.IsApproved = false;
                 await _context.SaveChangesAsync();
                 var admin = await _userManager.GetUserAsync(User);
-                await _logService.LogAsync("AdminRevokeCaterer",
-                    $"CatererId:{id} | Name:{caterer.BusinessName}", admin?.Id, "Warning");
+                var ip = HttpContext.Connection.RemoteIpAddress?.ToString();
+                await _logService.LogAsync("CatererRevoked",
+                    $"Caterer {id} ({caterer.BusinessName}) revoked by admin",
+                    "Warning", admin?.Id, ip);
                 TempData["Success"] = $"'{caterer.BusinessName}' revoked.";
             }
             return RedirectToAction("Caterers");
@@ -151,15 +155,15 @@ namespace CateringApp.Controllers
         }
 
         // GET /Admin/Logs
-        public async Task<IActionResult> Logs(string? level, string? action, string? search, int page = 1)
+        public async Task<IActionResult> Logs(string? level, string? actionFilter, string? search, int page = 1)
         {
             const int pageSize = 50;
             var query = _context.Logs.AsQueryable();
 
             if (!string.IsNullOrWhiteSpace(level))
                 query = query.Where(l => l.Level == level);
-            if (!string.IsNullOrWhiteSpace(action))
-                query = query.Where(l => l.Action.Contains(action));
+            if (!string.IsNullOrWhiteSpace(actionFilter))
+                query = query.Where(l => l.Action.Contains(actionFilter));
             if (!string.IsNullOrWhiteSpace(search))
                 query = query.Where(l => l.Details != null && l.Details.Contains(search));
 
@@ -171,7 +175,7 @@ namespace CateringApp.Controllers
                 .ToListAsync();
 
             ViewData["Level"]      = level;
-            ViewData["Action"]     = action;
+            ViewData["Action"]     = actionFilter;
             ViewData["Search"]     = search;
             ViewData["Page"]       = page;
             ViewData["TotalPages"] = (int)Math.Ceiling(total / (double)pageSize);

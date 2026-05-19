@@ -14,9 +14,9 @@ namespace CateringApp.Services
             _httpContextAccessor = httpContextAccessor;
         }
 
-        public async Task LogAsync(string action, string? details = null, string? userId = null, string level = "Info")
+        public async Task LogAsync(string action, string? details = null, string level = "Info", string? userId = null, string? ipAddress = null)
         {
-            var ip = _httpContextAccessor.HttpContext?.Connection.RemoteIpAddress?.ToString();
+            var ip = ipAddress ?? _httpContextAccessor.HttpContext?.Connection.RemoteIpAddress?.ToString();
             _db.Logs.Add(new Log
             {
                 UserId = userId,

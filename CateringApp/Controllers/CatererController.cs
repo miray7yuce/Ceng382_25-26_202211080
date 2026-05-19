@@ -18,17 +18,20 @@ namespace CateringApp.Controllers
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly GoogleMapsService _mapsService;
         private readonly GoogleMapsSettings _mapsSettings;
+        private readonly LogService _logService;
 
         public CatererController(
             AppDbContext context,
             UserManager<ApplicationUser> userManager,
             GoogleMapsService mapsService,
-            IOptions<GoogleMapsSettings> mapsSettings)
+            IOptions<GoogleMapsSettings> mapsSettings,
+            LogService logService)
         {
             _context = context;
             _userManager = userManager;
             _mapsService = mapsService;
             _mapsSettings = mapsSettings.Value;
+            _logService = logService;
         }
 
         // GET /Caterer/Dashboard
@@ -107,6 +110,11 @@ namespace CateringApp.Controllers
                     await _userManager.UpdateAsync(user!);
                 }
             }
+
+            var setupIp = HttpContext.Connection.RemoteIpAddress?.ToString();
+            await _logService.LogAsync("CatererCreated",
+                $"CatererId:{caterer.Id} | Name:{caterer.BusinessName}",
+                "Info", user!.Id, setupIp);
 
             return RedirectToAction("Dashboard");
         }
@@ -275,6 +283,10 @@ namespace CateringApp.Controllers
                 order.Status = status;
                 order.UpdatedAt = DateTime.UtcNow;
                 await _context.SaveChangesAsync();
+                var statusIp = HttpContext.Connection.RemoteIpAddress?.ToString();
+                await _logService.LogAsync("OrderUpdated",
+                    $"Order #{orderId} status changed to {status}",
+                    "Info", user!.Id, statusIp);
                 TempData["Success"] = $"Order #YY-{orderId:D5} status updated to {status}.";
             }
 
